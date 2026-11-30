@@ -1,6 +1,6 @@
 # Warpnet documentation
 
-Source of the Warpnet documentation published at **https://warp-net.github.io/docs/**. Created by LLM.
+Source of the Warpnet documentation published at **https://warpnet.site/**. Created by LLM.
 
 The site is plain Markdown built by GitHub Pages (Jekyll) from the `main` branch.
 Every push to `main` republishes it; there is no separate build step to run.
