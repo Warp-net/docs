@@ -129,6 +129,10 @@ They go from your node to the recipient's node over an encrypted libp2p connecti
 
 It is pseudonymous. Your login is never published, a new profile is shown as `Anonymous`, and your user ID is a random identifier. But the peers you connect to, and relays that forward your traffic, see your IP address, and your node publishes its network addresses so others can reach it. See [Network and transport](network.md) for who sees what.
 
+### Is Warpnet protected against quantum computers?
+
+Partly. Connections between nodes and the mobile apps use the post-quantum key exchange X25519MLKEM768, so traffic someone records today cannot be decrypted later with a quantum computer. Identities and signatures are still Ed25519, which a quantum computer could forge, and an attacker who actively intercepts a connection today can strip the post-quantum layer. See [Security](security.md#post-quantum-cryptography).
+
 ### Does Warpnet track users or collect metrics?
 
 There is no analytics, telemetry or metrics exporter in the code. Things your node does contact besides other nodes:

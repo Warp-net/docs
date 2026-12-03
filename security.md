@@ -15,7 +15,7 @@ Warpnet has no server tier: every user runs a node that keeps the account's data
 |---|---|---|
 | Your account and node identity | Keys derived from your login and password with Argon2id; never stored on disk | A weak password combined with a stolen database; malware on your computer |
 | Your stored data | Database encryption at rest (AES-256) under a key derived from your login and password | Anyone who knows your login and password; an unlocked running node |
-| Traffic between nodes | Noise XX encryption and mutual authentication on every connection | Connection metadata: who connects to whom, when, from which IP |
+| Traffic between nodes | Noise XX encryption and mutual authentication on every connection; a post-quantum key exchange in the outer TLS layer | Connection metadata: who connects to whom, when, from which IP; a future quantum computer forging Ed25519 signatures |
 | Requests and events | Ed25519 signature on every message, freshness check, author checks | A peer that signs garbage with its own valid key (handled by rate limits and rating) |
 | Moderation verdicts | Signed votes, recounted by every node before use | An attacker with several throwaway moderator keys (see [Moderation](moderation.md#limits)) |
 | The software you run | Signed release checksums, verified by the self-updater | Peers running modified builds |
@@ -85,7 +85,7 @@ More on the data layout: [Storage](storage.md).
 
 ## Transport encryption
 
-Every connection between Warpnet nodes, including the mobile apps, is encrypted and mutually authenticated with **Noise XX** (`Noise_XX_25519_ChaChaPoly_SHA256`) using the nodes' Ed25519 identity keys. A node dialing a known peer ID aborts if the other side cannot prove that identity. Underneath Noise sit a private-network layer keyed with a public pre-shared key and a camouflage transport; neither of them is a security layer. The full stack and what each observer can see are described in [Network](network.md).
+Every connection between Warpnet nodes, including the mobile apps, is encrypted and mutually authenticated with **Noise XX** (`Noise_XX_25519_ChaChaPoly_SHA256`) using the nodes' Ed25519 identity keys. A node dialing a known peer ID aborts if the other side cannot prove that identity. Underneath Noise sit a private-network layer keyed with a public pre-shared key and a camouflage transport; neither of them authenticates anyone. The camouflage layer does add a post-quantum key exchange, described [below](#post-quantum-cryptography). The full stack and what each observer can see are described in [Network](network.md).
 
 ### The pre-shared key is public
 
@@ -110,6 +110,19 @@ The remote (headless) node is the one exposed to a network, so it has extra prot
 - At most 32 requests per connection are processed at once.
 - By default the dashboard listens on all interfaces (`--node.server.host 0.0.0.0`, port `4999`). Set `--node.server.host 127.0.0.1` to serve it to the local machine only.
 - The page itself (HTML and JavaScript) is served over plain HTTP, so on a network you do not trust it could be altered before the Noise channel exists. Reach a remote node through an SSH tunnel or a TLS reverse proxy.
+
+## Post-quantum cryptography
+
+Since `libp2p-camouflage-transport` v0.0.4, every connection between Warpnet nodes and the mobile apps is wrapped in TLS 1.3 with the hybrid key exchange **X25519MLKEM768** (X25519 plus ML-KEM-768, FIPS 203). A connection whose ClientHello offers it and which ends on another group is closed, so it cannot be downgraded without anyone noticing. Traffic recorded today therefore stays confidential against a future quantum computer. The rest of the system is classical, and this table says which parts:
+
+| Mechanism | Algorithm | Against a quantum computer |
+|---|---|---|
+| Outer TLS key exchange between nodes and the mobile apps | X25519MLKEM768 | Resistant |
+| Noise XX between nodes and on the remote dashboard | X25519, ChaCha20-Poly1305, SHA-256 | The key exchange can be broken; between nodes the post-quantum TLS layer is wrapped around it, on the dashboard nothing is |
+| Node identity, message and gossip signatures, moderation votes, media metadata, release signatures | Ed25519 | Not resistant: signatures can be forged |
+| Database at rest, bridge key, key derivation | AES-256, HKDF-SHA256, Argon2id | Symmetric and hash-based, with a wide margin at these sizes |
+
+The post-quantum layer has gaps even for confidentiality: the TLS certificate is not verified, so an attacker in the path today can strip that layer and store the Noise ciphertext; a relay can do the same with relayed sessions. Details are in [Network](network.md#post-quantum-key-exchange).
 
 ## Message authentication
 
@@ -231,6 +244,7 @@ This is weak by design. Ordinary users cannot read the block, but an adversary w
 - **A compromised computer.** Malware or an administrator on the machine running your node can read what the node reads.
 - **Modified software.** Peers can run modified builds, ignore moderation verdicts on their own screens, and create new identities at no cost.
 - **The PSK as a secret.** It is public by design.
+- **A quantum computer against signatures.** Ed25519 identities and signatures are not post-quantum. The [post-quantum key exchange](#post-quantum-cryptography) protects recorded traffic, not authentication.
 - **Media metadata.** Recoverable by a well-resourced adversary, as described [above](#media-metadata).
 - **Bridged networks.** Whatever crosses the bridge gateway is in plain text on the gateway for a moment and is stored by the other network's servers. See [Bridges](bridge.md#privacy-and-trust).
 - **An exposed dashboard.** A remote node listens on all interfaces unless you set `--node.server.host`.

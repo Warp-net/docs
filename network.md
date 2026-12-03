@@ -1,6 +1,6 @@
 ---
 title: Network and Transport
-description: What a Warpnet node and the mobile apps connect to, what is wrapped around every connection (TLS camouflage, public PSK, Noise, yamux), how nodes behind NAT are reached, and who can see what.
+description: What a Warpnet node and the mobile apps connect to, what is wrapped around every connection (TLS camouflage with post-quantum key exchange, public PSK, Noise, yamux), how nodes behind NAT are reached, and who can see what.
 ---
 
 # Network and Transport
@@ -20,14 +20,15 @@ This page describes the network side of Warpnet: which connections a node and th
 
 ## The connection stack
 
-All node roles and the mobile apps use the same transport, [libp2p-camouflage-transport](https://github.com/Warp-net/libp2p-camouflage-transport/tree/v0.0.3) (v0.0.3), and the same layers on top of it ([`core/warpnet/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/warpnet/options.go)):
+All node roles and the mobile apps use the same transport, [libp2p-camouflage-transport](https://github.com/Warp-net/libp2p-camouflage-transport/tree/v0.0.4) (v0.0.4), and the same layers on top of it ([`core/warpnet/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/warpnet/options.go)):
 
 ```text
 application streams     Warpnet routes (/private/..., /public/...)
 yamux                   stream multiplexing
 Noise XX                encryption and peer authentication   <- the security layer
 pnet (PSK, XSalsa20)    network and major-version separator, NOT a secret
-TLS camouflage (uTLS)   looks like Chrome talking to www.googleapis.com, NOT verified
+TLS camouflage (uTLS)   looks like Chrome talking to www.googleapis.com, NOT verified;
+                        TLS 1.3 with the post-quantum X25519MLKEM768 key exchange
 TCP                     IPv4 and IPv6; the server name is split across two writes
 ```
 
@@ -35,12 +36,29 @@ TCP is the only transport; relayed connections run inside it. libp2p's private n
 
 ### TLS camouflage
 
-Its only job is to get through networks that block unknown protocols with deep packet inspection (DPI). It is not a security layer.
+Its job is to get through networks that block unknown protocols with deep packet inspection (DPI). It authenticates nobody and is not the security layer; the one thing it adds to security is a [post-quantum key exchange](#post-quantum-key-exchange).
 
 - **Dialing side.** Sends a TLS ClientHello with a Chrome fingerprint (uTLS `HelloChrome_Auto`), SNI `www.googleapis.com` and ALPN `h2` and `http/1.1`. Within the first 2048 bytes of the connection, a write that contains the server name is split in two in the middle of the name.
 - **Listening side** (member, relay, moderator). Answers with Go's `crypto/tls` (TLS 1.2 or newer) and a certificate chain generated at start-up: a leaf for `www.googleapis.com` signed by a throwaway CA named "Cloudflare Inc ECC CA-3". Nobody trusts that CA; it only gives the handshake a realistic shape. The TLS handshake must finish within 10 seconds. At most 64 handshakes run at once; a connection that waits more than 30 seconds for a slot is dropped.
 - **No certificate check.** The dialing side does not verify the certificate. The peer is authenticated by Noise inside the tunnel instead.
 - **Nothing goes to Google or Cloudflare.** The TCP connection goes to the IP address of the peer. A traffic monitor such as PCAPdroid therefore shows `www.googleapis.com` next to the address of your node or of a relay.
+
+### Post-quantum key exchange
+
+The camouflage handshake is a real TLS 1.3 handshake, and like current Chrome the fingerprint offers the hybrid key exchange **X25519MLKEM768**: X25519 combined with ML-KEM-768 (FIPS 203). Go's `crypto/tls` on the listening side selects it. Every node role and both mobile apps use the transport with its default Chrome fingerprint, so every connection between them gets it, including direct connections made by hole punching.
+
+Since v0.0.4 the transport requires it ([`tls-camouflage.go`](https://github.com/Warp-net/libp2p-camouflage-transport/blob/v0.0.4/tls-camouflage.go)): when the ClientHello offers X25519MLKEM768 and the handshake ends on any other group, both sides close the connection. A peer that cannot do ML-KEM, for example a build run with `GODEBUG=tlsmlkem=0`, fails to connect instead of falling back to plain X25519 without anyone noticing.
+
+What it protects against is **"harvest now, decrypt later"**: someone who records traffic today and decrypts it once a large quantum computer exists. To read a recorded connection they first have to break the outer key exchange, which needs both X25519 and ML-KEM-768 broken, and then Noise inside it.
+
+What it does not cover:
+
+- **Noise and the identities are classical.** Noise uses X25519, and node identities, message signatures, moderation votes and release signatures are Ed25519. A quantum computer could forge those signatures. The post-quantum layer keeps recorded traffic confidential; it does not make authentication quantum-safe.
+- **An active attacker on the path today.** The camouflage certificate is not checked, so someone in the path can terminate the TLS layer towards both peers. Noise still stops them from reading or changing anything now, but they get the Noise ciphertext without the outer layer and can store it for a future quantum computer.
+- **Relays.** On a relayed connection, each hop to and from the relay is protected on the wire. The relay itself unwraps its hop and forwards the end-to-end Noise ciphertext, so it could store that.
+- **Everything outside the transport.** The browser dashboard's WebSocket carries Noise over plain HTTP without ML-KEM. Connections to GitHub, SMTP, TRON endpoints and YouTube use whatever those services negotiate.
+
+To check it yourself, capture a connection to a node in Wireshark: the ServerHello's `key_share` names group `X25519MLKEM768` (4588, `0x11ec`). The display filter `tls.handshake.extensions_key_share_group == 4588` shows the handshakes that used it.
 
 ### The pre-shared key is public
 
