@@ -132,11 +132,13 @@ Relay-узел хранит состояние только в памяти. Е�
 ```bash
 git submodule update --init core/moderation
 make run-moderator
-# = CGO_CXXFLAGS="-w -Wno-format -Wno-delete-incomplete" go run -tags=llama \
+# = CGO_CXXFLAGS="-w -Wno-format -Wno-delete-incomplete" go run -mod=mod -tags=llama \
 #     cmd/node/moderator/main.go --node.network testnet --node.port 4002 --node.seed moderatorlocalhost
 ```
 
-Модератор генерирует новую случайную идентичность при каждом запуске. `Dockerfile.moderator` собирает с `-mod=mod` и подтягивает сабмодуль, если его нет; release-воркфлоу собирает релизный модератор в этом образе. В `deploy/docker-compose-moderator.yml` показано, как файл модели монтируется в контейнер. Как устроена модерация, описано в разделе [Модерация](../moderation.md).
+В `core/moderation` есть библиотеки llama.cpp для Linux (amd64, arm64), macOS (arm64, amd64) и Windows (amd64). В macOS зафиксированной версии llama-go нужны еще тег `shared_lib` и `-std=c++17` в `CGO_CXXFLAGS`; `make run-moderator` на Mac добавляет и то, и другое.
+
+Модератор генерирует новую случайную идентичность при каждом запуске. `Dockerfile.moderator` собирает с `-mod=mod` и подтягивает сабмодуль, если его нет; release-воркфлоу собирает в этом образе релизные модераторы для linux/amd64 и linux/arm64. В `deploy/docker-compose-moderator.yml` показано, как файл модели монтируется в контейнер. Как устроена модерация, описано в разделе [Модерация](../moderation.md).
 
 ### Приложение для Android {#android-app}
 

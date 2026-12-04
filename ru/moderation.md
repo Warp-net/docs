@@ -167,7 +167,7 @@ sequenceDiagram
 
 ### Требования {#requirements}
 
-- **Платформа.** В релизах есть бинарный файл модератора для Linux amd64 (`moderator_linux_amd64.tar.gz`). На других платформах соберите его из исходников.
+- **Платформа.** В релизах есть бинарные файлы модератора для Linux amd64 (`moderator_linux_amd64.tar.gz`) и Linux arm64 (`moderator_linux_arm64.tar.gz`). Сборке для amd64 нужен процессор с AVX2 (Intel Haswell, AMD Zen и новее), сборке для arm64 — ARMv8.2 с расширением скалярного произведения (dot product): AWS Graviton2 и новее, Ampere Altra, Raspberry Pi 5, но не Raspberry Pi 4. На других платформах соберите его из исходников; библиотеки llama.cpp в `core/moderation` есть для Linux (amd64, arm64), macOS (arm64, amd64) и Windows (amd64).
 - **Файл модели.** `Llama-Guard-3-1B-Q4_K_M.gguf`, который вы получаете сами; его нет ни в репозитории, ни в релизах. Модератор загружает его из своего **рабочего каталога**; имя файла фиксировано, и флага для другого пути нет ([`cmd/node/moderator/moderator/moderator.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/moderator/moderator/moderator.go)).
 - **CPU.** Инференс выполняется на CPU и использует все ядра; файл модели отображается в память (memory-mapped). В собственном развертывании проекта каждый контейнер модератора ограничен 256 MB RAM ([`deploy/docker-compose-moderator.yml`](https://github.com/Warp-net/warpnet/blob/main/deploy/docker-compose-moderator.yml)).
 - **Сеть.** Достаточно стабильное соединение; другие модераторы должны иметь возможность подключиться к нему для выборочных проверок.
@@ -185,7 +185,13 @@ CGO_ENABLED=1 go build -tags=llama -mod=mod -o moderator cmd/node/moderator/main
 ./moderator --node.network warpnet --node.port 4001
 ```
 
-Dockerfile репозитория собирает модератор с тем же тегом `llama`; цель `run-moderator` в `Makefile` запускает модератор в `testnet`.
+В macOS для сборки нужны еще тег `shared_lib` и C++17:
+
+```bash
+CGO_ENABLED=1 CGO_CXXFLAGS=-std=c++17 go build -tags=llama,shared_lib -mod=mod -o moderator cmd/node/moderator/main.go
+```
+
+Dockerfile репозитория собирает модератор с тем же тегом `llama`; цель `run-moderator` в `Makefile` запускает модератор в `testnet` и на Mac сама добавляет флаги для macOS.
 
 С Docker, используя [`Dockerfile.moderator`](https://github.com/Warp-net/warpnet/blob/main/Dockerfile.moderator) из репозитория (рабочий каталог контейнера — `/warpnet`):
 

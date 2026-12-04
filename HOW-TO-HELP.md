@@ -75,9 +75,9 @@ Moderator nodes judge reported content with a small language model running local
 
 What you need:
 
-- a Linux x86-64 machine with enough memory and CPU for a 1B-parameter model, and a stable connection;
+- a Linux x86-64 or ARM64 machine with enough memory and CPU for a 1B-parameter model, and a stable connection;
 - the model file `Llama-Guard-3-1B-Q4_K_M.gguf`, placed in the directory the moderator runs from. The file name is fixed in the code and the model is not shipped with Warpnet;
-- either the `moderator_linux_amd64.tar.gz` release archive (built on Ubuntu 24.04 and linked dynamically against glibc, libstdc++ and libgomp), or Docker with `Dockerfile.moderator` from the repository. `deploy/docker-compose-moderator.yml` shows how to mount the model file into the container.
+- either the `moderator_linux_amd64.tar.gz` or `moderator_linux_arm64.tar.gz` release archive (built on Ubuntu 24.04 and linked dynamically against glibc, libstdc++ and libgomp), or Docker with `Dockerfile.moderator` from the repository. `deploy/docker-compose-moderator.yml` shows how to mount the model file into the container.
 
 See [Moderator node](user-guide/running-a-node.md#moderator-node) for its settings, and [Moderator](developer-guide/index.md#moderator) in the developer guide to build and run one from source on testnet.
 

@@ -14,7 +14,7 @@ The desktop app is a complete node, but it serves your account and your phones o
 | Desktop app | Your account in a window. Left running on a computer that stays on, it serves your paired phones too | [warpnet.site/download](https://warpnet.site/download) or `sudo snap install warpnet --beta` ([Getting started](index.md)) |
 | [Remote node](#remote-node) | The same node without a window; you use it from a browser | Built from source (`Dockerfile.remote`) |
 | [Relay node](#relay-node) | A headless node with no account that helps other nodes connect | `relay_linux_amd64.tar.gz` from the [latest GitHub release](https://github.com/Warp-net/warpnet/releases/latest), or a Docker image |
-| [Moderator node](#moderator-node) | A headless node with no account that judges reported content with a local model | `moderator_linux_amd64.tar.gz` from the latest GitHub release, or `Dockerfile.moderator` |
+| [Moderator node](#moderator-node) | A headless node with no account that judges reported content with a local model | `moderator_linux_amd64.tar.gz` or `moderator_linux_arm64.tar.gz` from the latest GitHub release, or `Dockerfile.moderator` |
 | [Echo node](#echo-node) | A test bot with an in-memory account | Built from source |
 
 The desktop app cannot run in Docker: it needs a desktop session for its window. `Dockerfile.member` in the repository only checks that the desktop build compiles.
@@ -145,10 +145,10 @@ Either way the list **replaces** the built-in bootstrap nodes instead of adding 
 
 A moderator node has no account. It receives reports, judges the reported post or profile with the Llama Guard 3 model on its own machine, votes together with other moderators and answers their spot checks. How the votes work is described in [Moderation](../moderation.md).
 
-- **Binary:** `moderator_linux_amd64.tar.gz` from the latest release (Linux x86-64 only). It is built on Ubuntu 24.04 and linked dynamically against glibc, libstdc++ and libgomp. Or build the image from `Dockerfile.moderator`, which fetches the `core/moderation` submodule.
+- **Binary:** `moderator_linux_amd64.tar.gz` (Linux x86-64 with AVX2) or `moderator_linux_arm64.tar.gz` (Linux ARM64 with ARMv8.2 dot product: AWS Graviton2 or newer, Raspberry Pi 5, not Raspberry Pi 4) from the latest release. Both are built on Ubuntu 24.04 and linked dynamically against glibc, libstdc++ and libgomp. Or build the image from `Dockerfile.moderator`, which fetches the `core/moderation` submodule.
 - **Model:** the file `Llama-Guard-3-1B-Q4_K_M.gguf` is not shipped with Warpnet. Put it in the directory the moderator runs from (`/warpnet` in the container; [`deploy/docker-compose-moderator.yml`](https://github.com/Warp-net/warpnet/blob/main/deploy/docker-compose-moderator.yml) shows the mount).
 - **Identity:** the moderator creates a new random node key at every start; `--node.seed` does not apply.
-- **Updates:** like a relay, on Linux x86-64 it installs newer signed releases without asking unless `--node.self-update=false`.
+- **Updates:** like a relay, on Linux x86-64 and ARM64 it installs newer signed releases without asking unless `--node.self-update=false`.
 
 ## Echo node
 
@@ -188,7 +188,7 @@ All settings are read in [`config/config.go`](https://github.com/Warp-net/warpne
 | `--node.bootstrap` | `NODE_BOOTSTRAP` | built-in list for `warpnet` and `testnet` | all | Comma-separated bootstrap multiaddrs. When set, replaces the built-in list. |
 | `--node.seed` | `NODE_SEED` | built from network, `--database.dir`, `--node.host.v4` and `--node.port` | relay | Seed of the relay's identity key. Desktop and remote nodes derive their key from login and password; the moderator uses a random key. |
 | `--node.print-psk` | `NODE_PRINT_PSK` | `false` | relay | Print the network key at start |
-| `--node.self-update` | `NODE_SELF_UPDATE` | `true` | desktop, relay, moderator | Replace the binary with the newest signed GitHub release. The desktop app (Linux x86-64 and ARM64, Windows x86-64) asks first and is not updated under Snap; relay and moderator (Linux x86-64) install on their own. |
+| `--node.self-update` | `NODE_SELF_UPDATE` | `true` | desktop, relay, moderator | Replace the binary with the newest signed GitHub release. The desktop app (Linux x86-64 and ARM64, Windows x86-64) asks first and is not updated under Snap; the relay (Linux x86-64) and the moderator (Linux x86-64 and ARM64) install on their own. |
 | `--node.server.host` | `NODE_SERVER_HOST` | `0.0.0.0` | remote | Dashboard bind address. `127.0.0.1` serves this host only. |
 | `--node.server.port` | `NODE_SERVER_PORT` | `4999` | remote | Dashboard HTTP and WebSocket port |
 | `--logging.level` | `LOGGING_LEVEL` | `info` | all but echo | `debug`, `info`, `warn` or `error`. An unknown value falls back to `info` (`error` on the moderator). |

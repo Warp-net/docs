@@ -167,7 +167,7 @@ Anyone can run one. There is no application and no approval, and a moderator get
 
 ### Requirements
 
-- **Platform.** Releases ship a moderator binary for Linux amd64 (`moderator_linux_amd64.tar.gz`). On other platforms build it from source.
+- **Platform.** Releases ship a moderator binary for Linux amd64 (`moderator_linux_amd64.tar.gz`) and Linux arm64 (`moderator_linux_arm64.tar.gz`). The amd64 build needs a CPU with AVX2 (Intel Haswell, AMD Zen or newer); the arm64 build needs ARMv8.2 with the dot product extension (AWS Graviton2 or newer, Ampere Altra, Raspberry Pi 5, but not Raspberry Pi 4). On other platforms build it from source; the llama.cpp libraries in `core/moderation` exist for Linux (amd64, arm64), macOS (arm64, amd64) and Windows (amd64).
 - **Model file.** `Llama-Guard-3-1B-Q4_K_M.gguf`, which you obtain yourself; it is not in the repository or the releases. The moderator loads it from its **working directory**; the file name is fixed and there is no flag for another path ([`cmd/node/moderator/moderator/moderator.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/moderator/moderator/moderator.go)).
 - **CPU.** Inference runs on the CPU using all cores; the model file is memory-mapped. The project's own deployment caps each moderator container at 256 MB of RAM ([`deploy/docker-compose-moderator.yml`](https://github.com/Warp-net/warpnet/blob/main/deploy/docker-compose-moderator.yml)).
 - **Network.** A reasonably stable connection; other moderators must be able to reach it for spot-checks.
@@ -185,7 +185,13 @@ CGO_ENABLED=1 go build -tags=llama -mod=mod -o moderator cmd/node/moderator/main
 ./moderator --node.network warpnet --node.port 4001
 ```
 
-The repository's Dockerfile builds with the same `llama` tag; the `Makefile` target `run-moderator` runs a moderator on `testnet`.
+On macOS the build also needs the `shared_lib` tag and C++17:
+
+```bash
+CGO_ENABLED=1 CGO_CXXFLAGS=-std=c++17 go build -tags=llama,shared_lib -mod=mod -o moderator cmd/node/moderator/main.go
+```
+
+The repository's Dockerfile builds with the same `llama` tag; the `Makefile` target `run-moderator` runs a moderator on `testnet` and adds the macOS flags on a Mac.
 
 With Docker, using the repository's [`Dockerfile.moderator`](https://github.com/Warp-net/warpnet/blob/main/Dockerfile.moderator) (the container's working directory is `/warpnet`):
 

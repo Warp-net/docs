@@ -75,9 +75,9 @@ docker run -d --name warpnet-relay --network host --restart unless-stopped \
 
 Что нужно:
 
-- машина с Linux x86-64, где хватает памяти и CPU для модели на 1B параметров, и стабильное подключение;
+- машина с Linux x86-64 или ARM64, где хватает памяти и CPU для модели на 1B параметров, и стабильное подключение;
 - файл модели `Llama-Guard-3-1B-Q4_K_M.gguf` в каталоге, из которого запускается модератор. Имя файла зашито в код, а сама модель с Warpnet не поставляется;
-- либо архив релиза `moderator_linux_amd64.tar.gz` (собран на Ubuntu 24.04 и динамически слинкован с glibc, libstdc++ и libgomp), либо Docker с `Dockerfile.moderator` из репозитория. Как смонтировать файл модели в контейнер, показано в `deploy/docker-compose-moderator.yml`.
+- либо архив релиза `moderator_linux_amd64.tar.gz` или `moderator_linux_arm64.tar.gz` (собраны на Ubuntu 24.04 и динамически слинкованы с glibc, libstdc++ и libgomp), либо Docker с `Dockerfile.moderator` из репозитория. Как смонтировать файл модели в контейнер, показано в `deploy/docker-compose-moderator.yml`.
 
 Настройки модератора описаны в разделе [Узел-модератор](user-guide/running-a-node.md#moderator-node), а как собрать и запустить его из исходников в testnet — в разделе [Модератор](developer-guide/index.md#moderator) руководства разработчика.
 

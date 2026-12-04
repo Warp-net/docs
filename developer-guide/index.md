@@ -132,11 +132,13 @@ The moderator needs the `core/moderation` submodule, a C/C++ toolchain, and the 
 ```bash
 git submodule update --init core/moderation
 make run-moderator
-# = CGO_CXXFLAGS="-w -Wno-format -Wno-delete-incomplete" go run -tags=llama \
+# = CGO_CXXFLAGS="-w -Wno-format -Wno-delete-incomplete" go run -mod=mod -tags=llama \
 #     cmd/node/moderator/main.go --node.network testnet --node.port 4002 --node.seed moderatorlocalhost
 ```
 
-The moderator generates a fresh random identity on every start. `Dockerfile.moderator` builds with `-mod=mod` and fetches the submodule if it is missing; the release workflow builds the released moderator in that image. `deploy/docker-compose-moderator.yml` shows how the model file is mounted into the container. How moderation works is described in [Moderation](../moderation.md).
+`core/moderation` holds llama.cpp libraries for Linux (amd64, arm64), macOS (arm64, amd64) and Windows (amd64). On macOS the pinned llama-go also needs the `shared_lib` tag and `-std=c++17` in `CGO_CXXFLAGS`; `make run-moderator` adds both on a Mac.
+
+The moderator generates a fresh random identity on every start. `Dockerfile.moderator` builds with `-mod=mod` and fetches the submodule if it is missing; the release workflow builds the released moderators for linux/amd64 and linux/arm64 in that image. `deploy/docker-compose-moderator.yml` shows how the model file is mounted into the container. How moderation works is described in [Moderation](../moderation.md).
 
 ### Android app
 

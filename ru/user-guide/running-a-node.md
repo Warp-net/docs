@@ -14,7 +14,7 @@ description: Постоянно работающие конфигурации (�
 | Десктопное приложение | Ваш аккаунт в окне. Если оставить его работать на компьютере, который не выключается, оно обслуживает и подключенные телефоны | [warpnet.site/download](https://warpnet.site/download) или `sudo snap install warpnet --beta` ([Начало работы](index.md)) |
 | [Удаленный узел](#remote-node) | Тот же узел без окна; вы пользуетесь им из браузера | Собирается из исходников (`Dockerfile.remote`) |
 | [Relay-узел](#relay-node) | Узел без графического интерфейса и без аккаунта, который помогает другим узлам соединяться | `relay_linux_amd64.tar.gz` из [последнего релиза на GitHub](https://github.com/Warp-net/warpnet/releases/latest) или Docker-образ |
-| [Узел-модератор](#moderator-node) | Узел без графического интерфейса и без аккаунта, который оценивает контент, на который пожаловались, с помощью локальной модели | `moderator_linux_amd64.tar.gz` из последнего релиза на GitHub или `Dockerfile.moderator` |
+| [Узел-модератор](#moderator-node) | Узел без графического интерфейса и без аккаунта, который оценивает контент, на который пожаловались, с помощью локальной модели | `moderator_linux_amd64.tar.gz` или `moderator_linux_arm64.tar.gz` из последнего релиза на GitHub или `Dockerfile.moderator` |
 | [Echo-узел](#echo-node) | Тестовый бот с аккаунтом в памяти | Собирается из исходников |
 
 Десктопное приложение нельзя запустить в Docker: для окна ему нужен графический сеанс. `Dockerfile.member` в репозитории только проверяет, что десктопная сборка компилируется.
@@ -145,10 +145,10 @@ docker run -d --name warpnet-relay --network host --restart unless-stopped \
 
 У узла-модератора нет аккаунта. Он получает жалобы, оценивает пост или профиль, на который пожаловались, с помощью модели Llama Guard 3 на своей машине, голосует вместе с другими модераторами и отвечает на их выборочные проверки. Как устроено голосование, описано на странице [Модерация](../moderation.md).
 
-- **Бинарный файл:** `moderator_linux_amd64.tar.gz` из последнего релиза (только Linux x86-64). Он собран на Ubuntu 24.04 и динамически слинкован с glibc, libstdc++ и libgomp. Можно также собрать образ из `Dockerfile.moderator`, который подтягивает сабмодуль `core/moderation`.
+- **Бинарный файл:** `moderator_linux_amd64.tar.gz` (Linux x86-64 с AVX2) или `moderator_linux_arm64.tar.gz` (Linux ARM64 с ARMv8.2 и dot product: AWS Graviton2 и новее, Raspberry Pi 5, но не Raspberry Pi 4) из последнего релиза. Оба собраны на Ubuntu 24.04 и динамически слинкованы с glibc, libstdc++ и libgomp. Можно также собрать образ из `Dockerfile.moderator`, который подтягивает сабмодуль `core/moderation`.
 - **Модель:** файл `Llama-Guard-3-1B-Q4_K_M.gguf` с Warpnet не поставляется. Положите его в каталог, из которого запускается модератор (в контейнере это `/warpnet`; как его смонтировать, показано в [`deploy/docker-compose-moderator.yml`](https://github.com/Warp-net/warpnet/blob/main/deploy/docker-compose-moderator.yml)).
 - **Идентичность:** при каждом запуске модератор создает новый случайный ключ узла; `--node.seed` на него не действует.
-- **Обновления:** как и relay-узел, на Linux x86-64 модератор без вопросов устанавливает новые подписанные релизы, если не задан `--node.self-update=false`.
+- **Обновления:** как и relay-узел, на Linux x86-64 и ARM64 модератор без вопросов устанавливает новые подписанные релизы, если не задан `--node.self-update=false`.
 
 ## Echo-узел {#echo-node}
 
@@ -188,7 +188,7 @@ Echo-узел — это тестовый бот: аккаунт с именем
 | `--node.bootstrap` | `NODE_BOOTSTRAP` | встроенный список для `warpnet` и `testnet` | все | Bootstrap-адреса multiaddr через запятую. Если задан, заменяет встроенный список. |
 | `--node.seed` | `NODE_SEED` | строится из сети, `--database.dir`, `--node.host.v4` и `--node.port` | relay | Seed ключа идентичности relay-узла. Десктопные и удаленные узлы выводят ключ из логина и пароля, модератор использует случайный ключ. |
 | `--node.print-psk` | `NODE_PRINT_PSK` | `false` | relay | Выводить сетевой ключ при запуске |
-| `--node.self-update` | `NODE_SELF_UPDATE` | `true` | десктоп, relay, модератор | Заменять бинарный файл новейшим подписанным релизом с GitHub. Десктопное приложение (Linux x86-64 и ARM64, Windows x86-64) сначала спрашивает и под Snap не обновляется; relay и модератор (Linux x86-64) устанавливают обновление сами. |
+| `--node.self-update` | `NODE_SELF_UPDATE` | `true` | десктоп, relay, модератор | Заменять бинарный файл новейшим подписанным релизом с GitHub. Десктопное приложение (Linux x86-64 и ARM64, Windows x86-64) сначала спрашивает и под Snap не обновляется; relay (Linux x86-64) и модератор (Linux x86-64 и ARM64) устанавливают обновление сами. |
 | `--node.server.host` | `NODE_SERVER_HOST` | `0.0.0.0` | удаленный | Адрес привязки панели управления. `127.0.0.1` — доступ только с этого хоста. |
 | `--node.server.port` | `NODE_SERVER_PORT` | `4999` | удаленный | Порт HTTP и WebSocket панели управления |
 | `--logging.level` | `LOGGING_LEVEL` | `info` | все, кроме echo | `debug`, `info`, `warn` или `error`. При неизвестном значении используется `info` (у модератора — `error`). |
