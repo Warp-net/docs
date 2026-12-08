@@ -103,17 +103,17 @@ Chats with bridged users are refused.
 
 ## Media
 
-Media travel inside JSON as base64 data URIs (`data:<mime>;base64,<data>`). The node re-encodes uploaded images as JPEG and embeds encrypted ownership metadata in every uploaded image and video. A video must be MP4, MOV or M4V, at most 36 MiB and one minute long. Request size limits per route are in [Stream API](stream-API.md#limits-and-good-practice).
+Media travel inside JSON as base64 data URIs (`data:<mime>;base64,<data>`). The node re-encodes uploaded images as JPEG and embeds encrypted ownership metadata in every uploaded image and video, stamps the country code in the corner of a photo with a GPS location and removes the location from videos ([Security](../security.md#media-metadata)). A video must be MP4, MOV or M4V, at most 36 MiB and one minute long. Request size limits per route are in [Stream API](stream-API.md#limits-and-good-practice).
 
 | Route | Vis | Purpose | Request | Response |
 |---|---|---|---|---|
 | `/private/post/image` | private | Upload up to four images (`image1` to `image4`); returns their keys | `UploadImageEvent` | `UploadImageResponse` |
 | `/public/get/image` | public | An image by owner and key, from the local store or the owner's node | `GetImageEvent` | `GetImageResponse` |
-| `/private/post/video` | private | Upload a video | `UploadVideoEvent` | `UploadVideoResponse` |
+| `/private/post/video` | private | Upload a video (`video`) and optionally its still frame (`thumbnail`); returns `key` and `thumbnail_key` | `UploadVideoEvent` | `UploadVideoResponse` |
 | `/public/get/video` | public | A video by owner and key, from the local store or the owner's node. With `deferred: true` the node answers only with the size of a copy it already has, or with `deferred: true` and no file, and does not fetch it | `GetVideoEvent` | `GetVideoResponse` |
 | `/private/post/chat/image` | private | Upload images for a chat, kept apart from public media | `UploadImageEvent` | `UploadImageResponse` |
 | `/public/get/chat/image` | public | A chat image; served only to the owner's node and devices and to the owner's chat partners | `GetImageEvent` | `GetImageResponse` |
-| `/private/post/chat/video` | private | Upload a chat video | `UploadVideoEvent` | `UploadVideoResponse` |
+| `/private/post/chat/video` | private | Upload a chat video, with an optional `thumbnail` as above | `UploadVideoEvent` | `UploadVideoResponse` |
 | `/public/get/chat/video` | public | A chat video, served the same way as chat images | `GetVideoEvent` | `GetVideoResponse` |
 
 ## Notifications

@@ -65,9 +65,16 @@ By using Warpnet, you acknowledge and accept this decentralized responsibility m
 ## 8. Encrypted Forensic Metadata in Media Files {#encrypted-forensic-metadata-in-media-files}
 
 To discourage the spread of illegal and disturbing media content, Warpnet automatically embeds encrypted
-forensic metadata into media files uploaded through the platform. This metadata includes the originating
-IP address, the device MAC address, username, account ID and other user and node specific information at the
-time of upload. These identifiers are encrypted using computationally expensive method that make decryption
+forensic metadata into media files uploaded through the platform.
+
+**Privacy and anonymity are NOT guaranteed for posts and messages with photos or videos. You upload photos and
+videos at your own risk. If you do not want to lose your privacy and anonymity, do not upload photos or videos.**
+Posts and messages without photos or videos carry no such metadata.
+
+This metadata includes the username, account ID and other user and node specific information including the
+node's network addresses, the device's MAC addresses, host name and operating-system user name, the hash of the
+original file, the camera details of a photo, and the country where the photo or video was taken if the file has
+a GPS location, at the time of upload. These identifiers are encrypted using computationally expensive method that make decryption
 infeasible for the average user.
 However, it may be technically possible for entities with substantial computing resources — such as law enforcement
 agencies, security research institutions, or data centers — to decrypt such metadata under lawful conditions.
@@ -80,7 +87,9 @@ anonymous dissemination of prohibited material such as:
 - Other material outlined in Warpnet's Terms and Conditions
 
 Warpnet does not collect or store this metadata centrally. It is embedded in the file itself and remains
-inaccessible to the Warpnet platform or its users under normal operation.
+inaccessible to the Warpnet platform or its users under normal operation. The only part shown publicly is the
+country code drawn in a corner of a photo or video thumbnail that has a GPS location; the exact location is
+removed from the file.
 
 ## 9. Changes to This Policy {#changes-to-this-policy}
 

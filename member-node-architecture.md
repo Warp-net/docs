@@ -184,7 +184,7 @@ Handlers and the user repository record notifications (follows, replies, reactio
 
 ### Media
 
-Images and videos are stored on the author's node under a content key. Other nodes fetch them on demand from the author's node, check that the bytes match the key and that the metadata embedded in the file names the author's node and user, and cache them locally with an expiry ([`core/handler/image.go`](https://github.com/Warp-net/warpnet/blob/main/core/handler/image.go)). Media of bridged users come from the gateway. Video for sponsored posts is processed with an ffmpeg build embedded in the binary, one process at a time.
+Images and videos are stored on the author's node under a content key. Other nodes fetch them on demand from the author's node, check that the bytes match the key and that the metadata embedded in the file names the author's node and user, and cache them locally with an expiry ([`core/handler/image.go`](https://github.com/Warp-net/warpnet/blob/main/core/handler/image.go)). On upload the node embeds a sealed record of the uploader, stamps the country of a GPS-tagged photo or video thumbnail in its corner and removes the exact location; see [Security](security.md#media-metadata). Media of bridged users come from the gateway. Video for sponsored posts is processed with an ffmpeg build embedded in the binary, one process at a time.
 
 ### Self-update
 

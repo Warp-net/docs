@@ -188,6 +188,12 @@ A Twitter-style network with nothing in the middle. Everything below is served b
 | Node | **Settings → Node rating**, **Devices**, **Network**, **Rate limiting**, **Bridge gateway** |
 | Experimental | Sponsored tweets that readers unlock by paying in USDT on TRON, and a TRON wallet (wallet on testnet only) |
 
+### Photos and videos
+
+> **Warning:** For posts and messages with photos or videos, privacy and anonymity are **NOT guaranteed**. Upload photos and videos at your own risk. If you do not want to lose your privacy and anonymity, do not upload photos or videos. Posts and messages without photos or videos carry no such record.
+
+Every photo and video you upload carries a sealed record of who uploaded it: your account and node, your computer, the camera and the original file. Warpnet adds it to fight illegal content. It is a protection first of all against child sexual abuse material (CSAM, child pornography) and violent content. Other users cannot open it, but anyone with enough computing power, such as the police, can. If a photo or video has a location, the country where it was taken is shown in its corner for everyone; the exact place is removed. The app asks you to confirm this before the first photo or video. Details: [Security](../security.md#media-metadata).
+
 ## Report content
 
 On a tweet or a profile, choose **Report**, tick one or more reasons (spam or scam, harassment or bullying, hate speech, violence or threats, sexual content, child safety, self-harm or suicide, privacy violation, dangerous or weapons), optionally add a comment and submit. Keep the comment short: the node rejects a report longer than 256 characters, the selected reasons included.
