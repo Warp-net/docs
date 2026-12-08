@@ -192,7 +192,7 @@ A Twitter-style network with nothing in the middle. Everything below is served b
 
 > **Warning:** For posts and messages with photos or videos, privacy and anonymity are **NOT guaranteed**. Upload photos and videos at your own risk. If you do not want to lose your privacy and anonymity, do not upload photos or videos. Posts and messages without photos or videos carry no such record.
 
-Every photo and video you upload carries a sealed record of who uploaded it: your account and node, your computer, the camera and the original file. Warpnet adds it to fight illegal content. Other users cannot open it, but anyone with enough computing power, such as the police, can. If a photo or video has a location, the country where it was taken is shown in its corner for everyone; the exact place is removed. The app asks you to confirm this before the first photo or video. Details: [Security](../security.md#media-metadata).
+Every photo and video you upload carries a sealed record of who uploaded it: your account and node, your computer, the camera and the original file. Warpnet adds it to fight illegal content. It is a protection first of all against child sexual abuse material (CSAM, child pornography) and violent content. Other users cannot open it, but anyone with enough computing power, such as the police, can. If a photo or video has a location, the country where it was taken is shown in its corner for everyone; the exact place is removed. The app asks you to confirm this before the first photo or video. Details: [Security](../security.md#media-metadata).
 
 ## Report content
 

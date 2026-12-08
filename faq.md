@@ -133,7 +133,7 @@ It is pseudonymous. Your login is never published, a new profile is shown as `An
 
 Yes, and only those: posts and messages without photos or videos carry no such record. For posts and messages with photos or videos, privacy and anonymity are **NOT guaranteed**. Upload photos and videos at your own risk. If you do not want to lose your privacy and anonymity, do not upload photos or videos.
 
-Every photo and video carries a sealed record of your account, your node, your computer, the camera and the original file. Ordinary users cannot open it, but anyone with enough computing power can. If a photo or video has a GPS location, the country where it was taken is shown in its corner to everyone. See [Security](security.md#media-metadata).
+Every photo and video carries a sealed record of your account, your node, your computer, the camera and the original file. It is a protection first of all against child sexual abuse material (CSAM, child pornography) and violent content. Ordinary users cannot open it, but anyone with enough computing power can. If a photo or video has a GPS location, the country where it was taken is shown in its corner to everyone. See [Security](security.md#media-metadata).
 
 ### Is Warpnet protected against quantum computers?
 

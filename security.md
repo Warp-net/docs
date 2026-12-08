@@ -229,7 +229,7 @@ HKDF is one-way, so the bridge key does not reveal your identity key or your pas
 
 > **Warning:** For posts and messages with photos or videos, privacy and anonymity are **NOT guaranteed**. Upload photos and videos at your own risk. If you do not want to lose your privacy and anonymity, do not upload photos or videos. Posts and messages without photos or videos carry no such record.
 
-Every photo and video you post, send in a chat or import from X carries a sealed record of who uploaded it. Warpnet adds it to fight illegal content, above all child sexual abuse material (CSAM). Before you attach the first photo or video, the desktop and mobile apps show this notice and ask you to confirm it with a checkbox; the answer is kept only until the app is closed and is not stored anywhere.
+Every photo and video you post, send in a chat or import from X carries a sealed record of who uploaded it. Warpnet adds it to fight illegal content. It is a protection first of all against child sexual abuse material (CSAM, child pornography) and violent content. Before you attach the first photo or video, the desktop and mobile apps show this notice and ask you to confirm it with a checkbox; the answer is kept only until the app is closed and is not stored anywhere.
 
 Your node builds the record from the original file and embeds it into the image (EXIF) or the video container ([`core/media-meta/upload.go`](https://github.com/Warp-net/warpnet/blob/main/core/media-meta/upload.go)):
 
