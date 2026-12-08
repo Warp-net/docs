@@ -77,11 +77,17 @@ voluntarily shared with peers. There is no central authority to submit data acce
 
 To help deter the distribution of illegal and harmful media content, Warpnet automatically embeds
 encrypted forensic metadata into every media file uploaded through the platform.
+
+**Privacy and anonymity are NOT guaranteed for posts and messages with photos or videos. You upload photos and
+videos at your own risk. If you do not want to lose your privacy and anonymity, do not upload photos or videos.**
+Posts and messages without photos or videos carry no such metadata.
+
 This metadata includes:
 
-- The originating IP address (as seen by the local system), and
-- The device MAC address, or a device-specific hardware identifier,
-- Username, account ID and other user and node specific information.
+- Username, account ID and other user and node specific information, including the node's network addresses,
+- The MAC addresses of the device's network interfaces, its host name and the operating-system user name,
+- The SHA-256 hash of the original file and, for photos, the camera details from its EXIF data,
+- The country where the photo or video was taken, if the file has a GPS location.
 
 These values are encrypted using computationally expensive cryptographic method such that:
 
@@ -89,8 +95,10 @@ These values are encrypted using computationally expensive cryptographic method 
 - However, entities with substantial computing resources, such as data centers or law enforcement agencies,
   may be able to decrypt the metadata under lawful circumstances.
 
-This mechanism does not affect the usability, appearance, or sharing behavior of media files within Warpnet.
-It is designed solely as a deterrent against the spread of unlawful material, particularly child sexual abuse
+If a photo or video has a GPS location, the code of the country where it was taken is also shown publicly in a
+corner of the photo or of the video's thumbnail. The exact location is removed from the file.
+
+The mechanism is designed solely as a deterrent against the spread of unlawful material, particularly child sexual abuse
 imagery, violent content, and other prohibited media as defined in Section 3.
 Users remain fully responsible for the legality of their shared content.
 By using Warpnet, you consent to this metadata policy as part of the platform’s content integrity strategy.

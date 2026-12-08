@@ -129,6 +129,12 @@ They go from your node to the recipient's node over an encrypted libp2p connecti
 
 It is pseudonymous. Your login is never published, a new profile is shown as `Anonymous`, and your user ID is a random identifier. But the peers you connect to, and relays that forward your traffic, see your IP address, and your node publishes its network addresses so others can reach it. See [Network and transport](network.md) for who sees what.
 
+### Can my photos and videos be traced back to me?
+
+Yes, and only those: posts and messages without photos or videos carry no such record. For posts and messages with photos or videos, privacy and anonymity are **NOT guaranteed**. Upload photos and videos at your own risk. If you do not want to lose your privacy and anonymity, do not upload photos or videos.
+
+Every photo and video carries a sealed record of your account, your node, your computer, the camera and the original file. Ordinary users cannot open it, but anyone with enough computing power can. If a photo or video has a GPS location, the country where it was taken is shown in its corner to everyone. See [Security](security.md#media-metadata).
+
 ### Is Warpnet protected against quantum computers?
 
 Partly. Connections between nodes and the mobile apps use the post-quantum key exchange X25519MLKEM768, so traffic someone records today cannot be decrypted later with a quantum computer. Identities and signatures are still Ed25519, which a quantum computer could forge, and an attacker who actively intercepts a connection today can strip the post-quantum layer. See [Security](security.md#post-quantum-cryptography).

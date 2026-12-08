@@ -103,17 +103,17 @@ description: Маршруты, которые обслуживают узлы Wa
 
 ## Медиа {#media}
 
-Медиа передаются внутри JSON как base64 data URI (`data:<mime>;base64,<data>`). Узел перекодирует загруженные изображения в JPEG и встраивает зашифрованные метаданные о владельце в каждое загруженное изображение и видео. Видео должно быть в формате MP4, MOV или M4V, не больше 36 MiB и не длиннее одной минуты. Лимиты размера запроса по маршрутам приведены в разделе [Stream API](stream-API.md#limits-and-good-practice).
+Медиа передаются внутри JSON как base64 data URI (`data:<mime>;base64,<data>`). Узел перекодирует загруженные изображения в JPEG и встраивает зашифрованные метаданные о владельце в каждое загруженное изображение и видео, ставит код страны в углу фото с GPS-координатами и удаляет местоположение из видео ([Безопасность](../security.md#media-metadata)). Видео должно быть в формате MP4, MOV или M4V, не больше 36 MiB и не длиннее одной минуты. Лимиты размера запроса по маршрутам приведены в разделе [Stream API](stream-API.md#limits-and-good-practice).
 
 | Маршрут | Доступ | Назначение | Запрос | Ответ |
 |---|---|---|---|---|
 | `/private/post/image` | private | Загрузить до четырех изображений (`image1`–`image4`); возвращает их ключи | `UploadImageEvent` | `UploadImageResponse` |
 | `/public/get/image` | public | Изображение по владельцу и ключу из локального хранилища или с узла владельца | `GetImageEvent` | `GetImageResponse` |
-| `/private/post/video` | private | Загрузить видео | `UploadVideoEvent` | `UploadVideoResponse` |
+| `/private/post/video` | private | Загрузить видео (`video`) и, по желанию, его кадр (`thumbnail`); возвращает `key` и `thumbnail_key` | `UploadVideoEvent` | `UploadVideoResponse` |
 | `/public/get/video` | public | Видео по владельцу и ключу из локального хранилища или с узла владельца. С `deferred: true` узел отвечает только размером копии, которая у него уже есть, или `deferred: true` без файла, и не запрашивает видео | `GetVideoEvent` | `GetVideoResponse` |
 | `/private/post/chat/image` | private | Загрузить изображения для чата; они хранятся отдельно от публичных медиа | `UploadImageEvent` | `UploadImageResponse` |
 | `/public/get/chat/image` | public | Изображение из чата; отдается только собственному узлу и устройствам владельца и его собеседникам по чатам | `GetImageEvent` | `GetImageResponse` |
-| `/private/post/chat/video` | private | Загрузить видео для чата | `UploadVideoEvent` | `UploadVideoResponse` |
+| `/private/post/chat/video` | private | Загрузить видео для чата, с необязательным `thumbnail`, как выше | `UploadVideoEvent` | `UploadVideoResponse` |
 | `/public/get/chat/video` | public | Видео из чата; отдается так же, как изображения из чата | `GetVideoEvent` | `GetVideoResponse` |
 
 ## Уведомления {#notifications}

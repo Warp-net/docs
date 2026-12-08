@@ -227,13 +227,27 @@ HKDF is one-way, so the bridge key does not reveal your identity key or your pas
 
 ## Media metadata
 
-Uploaded images are decoded and re-encoded as JPEG (quality 100), which drops the original file's EXIF data such as camera and GPS fields. Warpnet then embeds its own block into the image (EXIF) or video container ([`core/media-meta/upload.go`](https://github.com/Warp-net/warpnet/blob/main/core/media-meta/upload.go)):
+> **Warning:** For posts and messages with photos or videos, privacy and anonymity are **NOT guaranteed**. Upload photos and videos at your own risk. If you do not want to lose your privacy and anonymity, do not upload photos or videos. Posts and messages without photos or videos carry no such record.
 
-- **Contents.** Your node information, your user record, and the hardware (MAC) addresses of all network interfaces of the uploading machine.
+Every photo and video you post, send in a chat or import from X carries a sealed record of who uploaded it. Warpnet adds it to fight illegal content, above all child sexual abuse material (CSAM). Before you attach the first photo or video, the desktop and mobile apps show this notice and ask you to confirm it with a checkbox; the answer is kept only until the app is closed and is not stored anywhere.
+
+Your node builds the record from the original file and embeds it into the image (EXIF) or the video container ([`core/media-meta/upload.go`](https://github.com/Warp-net/warpnet/blob/main/core/media-meta/upload.go)):
+
+- **Contents.**
+  - Your node information, including the network addresses of your node, and your user record.
+  - The uploading computer: the hardware (MAC) addresses of all its network interfaces, its host name and the name of the operating-system user that runs the node.
+  - The original file: its SHA-256 hash and, for photos, the camera fields of its EXIF data (make, model, software, body serial number, lens make, model and serial number, the time the photo was taken and its time zone).
+  - The country where the photo or video was taken, if the file has a GPS location.
 - **Encryption.** AES-256-GCM under an Argon2id key (time 1, 64 MiB, 4 lanes) derived from a single-use random password drawn from a deliberately small space of 110,000,000,000 values (about 2^36.7). The password is wiped after use and never stored. Salt and nonce are random and travel with the file.
-- **Signature.** The block is signed with your node key over a hash of the file, so it can be checked against the uploader.
+- **Signature.** The record is signed with your node key over a hash of the file, so it can be checked against the uploader.
 
-This is weak by design. Ordinary users cannot read the block, but an adversary willing to spend serious computation can brute-force it and recover the node, user and hardware addresses behind any image or video you publish. The code estimates the search at roughly 12 days on a 1000-core cluster; treat that as an order of magnitude. If this trade-off does not fit your threat model, do not publish media through Warpnet.
+This is weak by design. Ordinary users cannot read the record, but an adversary willing to spend serious computation can brute-force it and recover everything listed above behind any photo or video you publish. The code estimates the search at roughly 12 days on a 1000-core cluster; treat that as an order of magnitude.
+
+### Country stamp and location
+
+- **Country stamp.** If a photo or video has a GPS location, the two-letter ISO 3166-1 code of the country where it was taken is drawn in small letters on a dark plate in the bottom-right corner of the photo, or of the video's thumbnail. Everyone who sees the post sees it. The country is looked up offline in the Natural Earth 1:50m borders ([`jurisdiction`](https://github.com/Warp-net/jurisdiction)). A file without a location gets no stamp.
+- **Video thumbnail.** The app takes a still frame of the video and uploads it together with the video. The frame gets the same record and the same country stamp.
+- **Exact location.** Photos are decoded and re-encoded as JPEG (quality 100), which drops the original EXIF data, GPS fields included; the camera fields survive only inside the sealed record. Videos are not re-encoded: the node blanks their location boxes (`©xyz` and `loci` in `udta`, and the `meta` box that Apple devices write) and keeps the rest of the file as it is ([`core/video/location.go`](https://github.com/Warp-net/warpnet/blob/main/core/video/location.go)). Exact coordinates are not kept anywhere, only the country.
 
 ## What Warpnet does not protect against
 
@@ -245,7 +259,7 @@ This is weak by design. Ordinary users cannot read the block, but an adversary w
 - **Modified software.** Peers can run modified builds, ignore moderation verdicts on their own screens, and create new identities at no cost.
 - **The PSK as a secret.** It is public by design.
 - **A quantum computer against signatures.** Ed25519 identities and signatures are not post-quantum. The [post-quantum key exchange](#post-quantum-cryptography) protects recorded traffic, not authentication.
-- **Media metadata.** Recoverable by a well-resourced adversary, as described [above](#media-metadata).
+- **Photos and videos.** Privacy and anonymity are not guaranteed. The sealed record can be recovered by a well-resourced adversary, and the country stamp is public. See [Media metadata](#media-metadata).
 - **Bridged networks.** Whatever crosses the bridge gateway is in plain text on the gateway for a moment and is stored by the other network's servers. See [Bridges](bridge.md#privacy-and-trust).
 - **An exposed dashboard.** A remote node listens on all interfaces unless you set `--node.server.host`.
 
