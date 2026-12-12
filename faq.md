@@ -151,6 +151,7 @@ There is no analytics, telemetry or metrics exporter in the code. Things your no
 | Your SMTP server | Only if you turn on e-mail notifications | Leave it off |
 | A TRON API endpoint | Only when the wallet or sponsored tweets are used | Do not use them |
 | YouTube | Only when you press play on an embedded video | Do not press play |
+| Boosty or Fansly | When you open a profile with a linked account of that platform, to confirm the account | Do not open such profiles |
 
 Nodes do rate each other's behaviour on the network (bad signatures, malformed or oversized messages and similar) and share those signed observations. That is about nodes, not about what people read or post. See [Node rating](rating.md).
 

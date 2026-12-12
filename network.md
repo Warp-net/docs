@@ -87,6 +87,7 @@ Streams are multiplexed with yamux, with a 15-second keep-alive and a 30-second 
 | Reachability | Learns through AutoNAT whether it is reachable from outside, and answers AutoNAT checks for others | `libp2p.EnableAutoNATv2`, `EnableNATService` |
 | Relay client | If not reachable, reserves a slot on the relays of its bootstrap list (circuit relay v2, AutoRelay with the bootstrap list as static relays) and advertises `/p2p-circuit` addresses through them | `warpnet.EnableAutoRelayWithStaticRelays` |
 | Hole punching | Tries to upgrade relayed connections to direct ones with DCUtR where the NATs allow it, and logs the outcome | [`core/holepunch`](https://github.com/Warp-net/warpnet/tree/main/core/holepunch) |
+| Radio hole punching | Experimental, only with a Meshtastic board: agrees a simultaneous TCP open with a peer heard on a LoRa mesh | [Discovery](discovery.md#meshtastic-radio) |
 | Relay service | Runs a circuit relay v2 service with the limits below. Other nodes reserve slots on it only if it is in their bootstrap list | [`core/relay/relay.go`](https://github.com/Warp-net/warpnet/blob/main/core/relay/relay.go) |
 | Discovery | Kademlia DHT under `/warpnet` or `/testnet`, mDNS on the local network, gossip announcements | [Discovery](discovery.md) |
 | Content | Exchanges public content over streams and gossip | [Protocol](protocol.md) |
@@ -120,6 +121,7 @@ A node makes a few connections outside the Warpnet network:
 | Release check: `codeberg.org` and `api.github.com` release APIs. When a newer release exists, its checksum list and signature, and after the update is approved, the archive, from the release's download links (GitHub) | Desktop member on Linux (amd64, arm64), Windows (amd64) and macOS, relay on Linux amd64, moderator on Linux (amd64, arm64): one minute after start, then hourly. On macOS only the release itself is read, nothing is downloaded. Not in the Snap package or in the remote (browser dashboard) flavour | `--node.self-update=false` |
 | Blockchain API (TronGrid by default: `api.trongrid.io` on `warpnet`, `nile.trongrid.io` on `testnet`) | Only when wallet or sponsored-post features are used, by you or by a peer paying you; the local payment engine starts on first use | `--wallet.endpoint` or the wallet settings set another endpoint |
 | SMTP server | Only if you enable email notifications and configure a server | Notification settings |
+| Boosty (`api.boosty.to`) or Fansly (`apiv3.fansly.com`) public API | When you open a profile with a linked account, or check your own in the profile editor; your node reads that account's name and bio to confirm it. A confirmation is cached for 24 hours | Nothing is requested for profiles without linked accounts |
 | `www.youtube-nocookie.com` (from the desktop UI or browser dashboard) | Only when you press play on a YouTube link in a post | Nothing loads before you press play |
 
 ## The remote node's dashboard

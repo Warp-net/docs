@@ -260,6 +260,7 @@ This is weak by design. Ordinary users cannot read the record, but an adversary 
 - **The PSK as a secret.** It is public by design.
 - **A quantum computer against signatures.** Ed25519 identities and signatures are not post-quantum. The [post-quantum key exchange](#post-quantum-cryptography) protects recorded traffic, not authentication.
 - **Photos and videos.** Privacy and anonymity are not guaranteed. The sealed record can be recovered by a well-resourced adversary, and the country stamp is public. See [Media metadata](#media-metadata).
+- **Linked accounts.** Opening a profile with a linked Boosty or Fansly account makes your node read that account through the platform's public API, so the platform sees your IP address. A confirmed account proves that its owner can edit its bio, not who the person is.
 - **Bridged networks.** Whatever crosses the bridge gateway is in plain text on the gateway for a moment and is stored by the other network's servers. See [Bridges](bridge.md#privacy-and-trust).
 - **An exposed dashboard.** A remote node listens on all interfaces unless you set `--node.server.host`.
 

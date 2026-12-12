@@ -15,6 +15,7 @@ description: Как узел Warpnet находит другие узлы — с
 | DHT | Пиры, добавленные в таблицу маршрутизации Kademlia, и провайдеры ключа rendezvous сети | все роли; в обнаружение их передают только member- и relay-узлы | [`core/dht/dht.go`](https://github.com/Warp-net/warpnet/blob/main/core/dht/dht.go) |
 | PubSub gossip | Анонсы пиров в `/warpnet/discovery/1.0.0` | публикуют все роли; используют полученное member- и relay-узлы | [`core/pubsub/gossip.go`](https://github.com/Warp-net/warpnet/blob/main/core/pubsub/gossip.go) |
 | mDNS | Узлы в той же локальной сети | member-узлы | [`core/mdns/mdns.go`](https://github.com/Warp-net/warpnet/blob/main/core/mdns/mdns.go) |
+| Радио Meshtastic | Узлы, услышанные в сети LoRa; прямое соединение с ними открывается пробивкой NAT, согласованной по радио | member-узлы с платой Meshtastic | [`core/meshrelay/meshrelay.go`](https://github.com/Warp-net/warpnet/blob/main/core/meshrelay/meshrelay.go) |
 | Входящие запросы info | Любой пир, который запрашивает у этого узла `/public/get/info/0.0.0` | member- и relay-узлы | [`core/handler/info.go`](https://github.com/Warp-net/warpnet/blob/main/core/handler/info.go) |
 
 Все источники, кроме списка bootstrap-узлов, наполняют одну очередь в сервисе обнаружения ([`core/discovery/discovery.go`](https://github.com/Warp-net/warpnet/blob/main/core/discovery/discovery.go)), которую разбирает единственный worker. Узлы-модераторы не запускают сервис обнаружения: они поддерживают таблицу маршрутизации DHT, участвуют в rendezvous, публикуют собственные gossip-анонсы и пересылают топик, но ни на что услышанное не реагируют. Мобильные приложения пиров не обнаруживают; см. [Сеть](network.md#what-the-mobile-apps-do).
@@ -78,6 +79,21 @@ Member- и relay-узлы передают в обнаружение каждо�
 
 Member-узлы анонсируют себя в локальной сети через сервис mDNS из libp2p под именем `warpnet` и передают в обнаружение каждого локального пира, которого услышат. Обе сети используют одно и то же имя сервиса; соединиться им не дает ключ приватной сети.
 
+## Радио Meshtastic {#meshtastic-radio}
+
+Member-узел с LoRa-платой [Meshtastic](https://meshtastic.org) ([`core/meshrelay`](https://github.com/Warp-net/warpnet/tree/main/core/meshrelay), на основе [`Warp-net/meshrelay`](https://github.com/Warp-net/meshrelay)) объявляет себя в канале `warpnet` на плате и слышит там другие узлы. Функция экспериментальная и по умолчанию выключена.
+
+Для каждого пира, услышанного по радио:
+
+1. Если у узла уже есть прямое (не через relay) соединение, пир сразу уходит в discovery.
+2. Иначе узел вызывает `Connect`. Если получилось прямое соединение, пир уходит в discovery.
+3. Если `Connect` не удался или соединение идет только через relay, узлы договариваются по радио о сессии и времени старта (`PUNCH_REQ`, `PUNCH_ACK` или `PUNCH_NACK`) и в этот момент набирают друг друга: одновременное открытие TCP сквозь оба NAT. При успехе пир уходит в discovery.
+4. Пир, для которого действует пауза между попытками подключения, пропускается.
+
+Найденные так пиры попадают в discovery с источником `meshtastic`, поэтому в логах их легко отличить от mDNS. Плата открывается в фоне: если ее нет или она настроена неверно, узел пишет ошибку в лог и работает без радио. Если плата пропала позже, узел не переподключается к ней до следующего запуска. Если канал с указанным номером называется не `warpnet`, узел пишет предупреждение: другие узлы его не услышат.
+
+Плата задается в **Settings → Meshtastic** или флагами `--node.meshrelay.device` и `--node.meshrelay.channel`; см. [Запуск узла](user-guide/running-a-node.md#configuration-reference).
+
 ## Входящие запросы info {#inbound-info-requests}
 
 Когда любой пир вызывает `/public/get/info/0.0.0`, обслуживающий узел (member или relay) также считает вызывающего обнаруженным, с тем адресом, откуда пришел вызов. Пиры, чьи адреса уже есть в peerstore, пропускаются, поэтому два узла, которые запрашивают info друг у друга, не зацикливаются.
@@ -86,7 +102,7 @@ Member-узлы анонсируют себя в локальной сети ч�
 
 ```mermaid
 flowchart TD
-    S[DHT, gossip, mDNS, запрос info] --> Q{свой ID или пустой?}
+    S[DHT, gossip, mDNS, Meshtastic, запрос info] --> Q{свой ID или пустой?}
     Q -- нет --> L{лимит частоты на IP}
     L -- разрешено --> B[(очередь, 128)]
     B --> K{в блоклисте?}

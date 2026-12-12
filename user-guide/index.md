@@ -177,16 +177,22 @@ A Twitter-style network with nothing in the middle. Everything below is served b
 
 | Area | Features |
 |---|---|
-| Posting | Tweets up to 2048 bytes, replies, retweets, quotes, edits, deletion, pinned tweets, polls (up to 4 options), images and video, emoji |
-| Reading | Home timeline, threads, view counts, emoji reactions, who reacted and who retweeted |
-| People | Profiles, follow and unfollow, user search (name, user ID or Fediverse handle), **Who to follow** with online status |
-| Messages | Direct chats with text, images and video, delivered node to node; queued for up to 30 days while the other node is offline |
+| Posting | Tweets up to 2048 bytes, replies, retweets, quotes, edits, deletion, pinned tweets, polls (up to 4 options), images and video, emoji. In the desktop app, a reply, retweet or quote to someone else shows a spinner until their node has it, then a check |
+| Reading | Home timeline, threads (opening a reply shows the thread above it), view counts, emoji reactions, who reacted and who retweeted |
+| People | Profiles with a Replies tab that lists all of the person's replies, follow and unfollow, user search (name, user ID or Fediverse handle), **Who to follow** with online status. Confirmed Boosty and Fansly accounts appear as badges next to the name; see [Linked accounts](#linked-accounts) |
+| Messages | Direct chats with text, images and video, delivered node to node; queued for up to 30 days while the other node is offline. In the desktop app your messages show a spinner until the other node has them, then a check. The other person sees a chat only once you send the first message |
 | Notifications | In-app notifications; optional e-mail through your own SMTP account (**Settings → Email notifications**) |
 | Your controls | Bookmarks, blocks, mutes, keyword filters. Images and videos from people outside your [trust circle](../trust-circle.md) wait for a tap; **Show media from unfamiliar authors** in **Settings → Preferences** loads them right away |
 | Bring your history | **Import tweets from X** (Home screen or **Settings**): original tweets with up to four photos each from your X archive; replies, retweets, GIFs and videos are skipped |
 | Other networks | Mastodon, Threads and Nostr accounts through a bridge gateway; see [Bridges](../bridge.md) |
-| Node | **Settings → Node rating**, **Devices**, **Network**, **Rate limiting**, **Bridge gateway** |
+| Node | **Settings → Node rating**, **Devices**, **Network**, **Rate limiting**, **Bridge gateway**, **Meshtastic** (experimental: [reach peers behind NAT over a LoRa radio mesh](../discovery.md#meshtastic-radio)) |
 | Experimental | Sponsored tweets that readers unlock by paying in USDT on TRON, and a TRON wallet (wallet on testnet only) |
+
+### Linked accounts
+
+In the desktop app and the browser dashboard you can show that a Boosty or Fansly account is yours. In **Edit profile**, under **Linked accounts**, add the platform and your username there. The editor shows a code of eight emoji made from your node, the platform and the username. Put the code anywhere in that account's name or bio and press **Check**. Each viewer's own node reads the account through the platform's public API and looks for the code, so nobody can claim an account they do not control. Confirmed accounts appear as badges next to your name; unconfirmed ones are not shown. The code does not mention Warpnet. It is tied to your node, so the same account needs a different code on testnet.
+
+Viewing a profile with a linked account makes your node contact Boosty or Fansly, which see your IP address.
 
 ### Photos and videos
 

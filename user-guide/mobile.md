@@ -15,7 +15,7 @@ Consequences:
 
 - You create your account in the desktop app or on a remote node, not on the phone.
 - The node must be running and signed in for the phone to work. Signing out of the desktop app stops the node; to only hide the window, use the screen lock.
-- Once a phone pairs, the desktop app keeps the computer from going to sleep (on Linux it also keeps the screen on) until the last paired device is removed in **Settings → Devices** or the app is closed.
+- Once a phone pairs, the desktop app keeps the computer from going to sleep (the screen may still turn off) until the last paired device is removed in **Settings → Devices** or the app is closed.
 
 ## Install
 
