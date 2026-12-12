@@ -115,6 +115,8 @@ What the receiver does (`unwrap` in [`core/node/node.go`](https://github.com/War
 
 On member nodes, writes to other nodes (any non-`get` route) go through a persistent outbox ([`core/stream/outbox.go`](https://github.com/Warp-net/warpnet/blob/main/core/stream/outbox.go)). The write is stored before it is sent and removed once the peer answers with anything other than a rate-limit error. Queued writes are sent again when the node starts, when the peer connects again and every 5 minutes; a queued write expires after 30 days. A write identical to the last one queued for the same peer is stored once. A redelivered write goes out with a new `message_id`, so the receiver's idempotency cache does not recognise it as a repeat. Reads are never queued.
 
+When the peer confirms a reply, retweet, quote or chat message, on the first send or on a redelivery, the node reports it to itself on `/private/post/delivery/0.0.0` and the item's `status` turns from `pending` to `delivered`; an expired write turns it to `expired`. See [Delivery status](developer-guide/api.md#delivery-status).
+
 ### Local calls use the same path
 
 The desktop UI, the remote node's browser dashboard and paired phones have no separate API. The node runs their requests through the same handlers and middleware:
@@ -126,10 +128,10 @@ The desktop UI, the remote node's browser dashboard and paired phones have no se
 A typical public route is handled twice. For example, reacting to someone's tweet:
 
 1. Your UI calls `/public/post/react/0.0.0` on your own node through a self-stream.
-2. Your node records the reaction and forwards the same event over a peer stream to the node of the tweet's author.
+2. Your node records the reaction, answers your UI with the local count and, in the background, forwards the same event over a peer stream to the node of the tweet's author.
 3. The author's node runs the same handler, sees that the reactor is not its owner, records the reaction and adds a notification.
 
-If the author's node is offline, step 2 lands in the outbox and your node still answers your UI with its local result.
+Writes to other nodes (follow and unfollow, replies with their edits and deletions, retweets, reactions, poll votes, views and chat messages) all work this way: the UI never waits for the other node. If the author's node is offline, the forward lands in the outbox and is delivered later; a remote failure is only logged.
 
 ## The message envelope
 

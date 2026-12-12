@@ -15,6 +15,7 @@ Warpnet has no directory server, so every node has to find its peers itself. Thi
 | DHT | Peers added to the Kademlia routing table, and providers of the network's rendezvous key | every role; only members and relays pass them to discovery | [`core/dht/dht.go`](https://github.com/Warp-net/warpnet/blob/main/core/dht/dht.go) |
 | PubSub gossip | Peer announcements on `/warpnet/discovery/1.0.0` | every role publishes; members and relays use what they receive | [`core/pubsub/gossip.go`](https://github.com/Warp-net/warpnet/blob/main/core/pubsub/gossip.go) |
 | mDNS | Nodes on the same local network | members | [`core/mdns/mdns.go`](https://github.com/Warp-net/warpnet/blob/main/core/mdns/mdns.go) |
+| Meshtastic radio | Nodes heard on a LoRa mesh, connected directly by a hole punch agreed over the radio | members with a Meshtastic board | [`core/meshrelay/meshrelay.go`](https://github.com/Warp-net/warpnet/blob/main/core/meshrelay/meshrelay.go) |
 | Inbound info requests | Any peer that asks this node for `/public/get/info/0.0.0` | members and relays | [`core/handler/info.go`](https://github.com/Warp-net/warpnet/blob/main/core/handler/info.go) |
 
 All sources except the bootstrap list feed one queue in the discovery service ([`core/discovery/discovery.go`](https://github.com/Warp-net/warpnet/blob/main/core/discovery/discovery.go)), which a single worker drains. Moderator nodes do not run the discovery service: they keep a DHT routing table, take part in rendezvous, publish their own gossip announcements and forward the topic, but act on nothing they hear. The mobile apps do not discover peers; see [Network](network.md#what-the-mobile-apps-do).
@@ -78,6 +79,21 @@ Members and relays hand every peer in a received announcement to discovery. Mode
 
 Member nodes announce themselves on the local network with libp2p's mDNS service under the name `warpnet` and hand every local peer they hear to discovery. Both networks use the same service name; the private-network key keeps them from connecting.
 
+## Meshtastic radio
+
+A member node with a [Meshtastic](https://meshtastic.org) LoRa board ([`core/meshrelay`](https://github.com/Warp-net/warpnet/tree/main/core/meshrelay), built on [`Warp-net/meshrelay`](https://github.com/Warp-net/meshrelay)) announces itself on the board's `warpnet` channel and hears other nodes there. This is experimental and off by default.
+
+For every peer heard on the radio:
+
+1. If the node already has a direct (not relayed) connection, the peer goes straight to discovery.
+2. Otherwise the node calls `Connect`. If that gives a direct connection, the peer goes to discovery.
+3. If `Connect` fails or the connection is only relayed, the two nodes agree over the radio on a session and a start time (`PUNCH_REQ`, `PUNCH_ACK` or `PUNCH_NACK`) and dial each other at that moment, a simultaneous TCP open through both NATs. On success the peer goes to discovery.
+4. A peer in dial backoff is skipped.
+
+Peers found this way enter discovery under the source `meshtastic`, so the logs tell them apart from mDNS. The board is opened in the background: a missing or misconfigured board only logs an error and the node runs without radio. A board lost later is not reconnected until the next start. If the channel at the configured index is not named `warpnet`, the node logs a warning, because other nodes will not hear it.
+
+Set the board in **Settings → Meshtastic** or with `--node.meshrelay.device` and `--node.meshrelay.channel`. Step-by-step setup: [Meshtastic radio](user-guide/meshtastic.md).
+
 ## Inbound info requests
 
 When any peer calls `/public/get/info/0.0.0`, the serving node (member or relay) also treats the caller as discovered, with the address the call came from. Peers whose addresses are already in the peerstore are skipped, so two nodes asking each other for info do not loop.
@@ -86,7 +102,7 @@ When any peer calls `/public/get/info/0.0.0`, the serving node (member or relay)
 
 ```mermaid
 flowchart TD
-    S[DHT, gossip, mDNS, info request] --> Q{own ID or empty?}
+    S[DHT, gossip, mDNS, Meshtastic, info request] --> Q{own ID or empty?}
     Q -- no --> L{per-IP rate limit}
     L -- allowed --> B[(queue, 128)]
     B --> K{blocklisted?}

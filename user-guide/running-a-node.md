@@ -194,6 +194,8 @@ All settings are read in [`config/config.go`](https://github.com/Warp-net/warpne
 | `--logging.level` | `LOGGING_LEVEL` | `info` | all but echo | `debug`, `info`, `warn` or `error`. An unknown value falls back to `info` (`error` on the moderator). |
 | `--logging.format` | `LOGGING_FORMAT` | `text` | all | `text`; any other value gives JSON |
 | `--database.dir` | `DATABASE_DIR` | `storage` | desktop, remote | Folder name under `<data>/<network>/` |
+| `--node.meshrelay.device` | `NODE_MESHRELAY_DEVICE` | empty | desktop, remote | Meshtastic board for [hole punching over a LoRa mesh](../discovery.md#meshtastic-radio): a serial port (`/dev/ttyACM0`) or `tcp://host[:port]`. Empty turns it off. **Settings → Meshtastic** overrides it. Setup: [Meshtastic radio](meshtastic.md) |
+| `--node.meshrelay.channel` | `NODE_MESHRELAY_CHANNEL` | `1` | desktop, remote | Index (1 to 7) of the channel named `warpnet` on the board |
 | `--wallet.binary-path` | `WALLET_BINARY_PATH` | empty | desktop, remote, echo | Payment engine binary for the wallet; empty uses the one built into the node |
 | `--wallet.endpoint` | `WALLET_ENDPOINT` | `https://nile.trongrid.io` on `testnet`, `https://api.trongrid.io` on `warpnet` | desktop, remote, echo | TRON API endpoint used by the wallet |
 

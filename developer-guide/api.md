@@ -15,7 +15,7 @@ This page lists the routes Warpnet nodes serve, grouped by area. For each route 
 - **Response**: what the handler returns. `Accepted` is the literal `{"code":0,"message":"Accepted"}`. Any route can also answer with an error object `{"code":..., "message":...}`; see [Errors](stream-API.md#errors).
 - Paginated requests take optional `cursor` and `limit`; responses return the next `cursor`, and the value `end` means there are no more pages.
 
-The member node's handlers are in [`core/handler`](https://github.com/Warp-net/warpnet/tree/main/core/handler) and are registered in [`cmd/node/member/node/member-node.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/member/node/member-node.go). The page covers 120 routes: 114 served by the member node over libp2p, four answered by the desktop app or the remote node's bridge before a request reaches libp2p, one served by relay nodes and one by moderator nodes. The last six are under [Routes outside the member node](#routes-outside-the-member-node).
+The member node's handlers are in [`core/handler`](https://github.com/Warp-net/warpnet/tree/main/core/handler) and are registered in [`cmd/node/member/node/member-node.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/member/node/member-node.go). The page covers 125 routes: 119 served by the member node over libp2p, four answered by the desktop app or the remote node's bridge before a request reaches libp2p, one served by relay nodes and one by moderator nodes. The last six are under [Routes outside the member node](#routes-outside-the-member-node).
 
 ## Node and devices
 
@@ -33,7 +33,7 @@ The member node's handlers are in [`core/handler`](https://github.com/Warp-net/w
 | Route | Vis | Purpose | Request | Response |
 |---|---|---|---|---|
 | `/private/get/timeline` | private | Home timeline from the local store | `GetTimelineEvent` | `TweetsResponse` |
-| `/private/post/tweet` | private | Publish a tweet as the owner: store it, add it to the timeline and publish it on the owner's `user-update-<userId>` gossip topic. A tweet with `parent_id` is a reply: it is stored locally and sent to the parent author's node with `/public/post/reply`. A priced tweet is refused here | `NewTweetEvent` (`domain.Tweet`) | `domain.Tweet` |
+| `/private/post/tweet` | private | Publish a tweet as the owner: store it, add it to the timeline and publish it on the owner's `user-update-<userId>` gossip topic. A tweet with `parent_id` is a reply: it is stored locally with `status: pending`, the call is answered, and the reply is sent to the parent author's node with `/public/post/reply` in the background (see [Delivery status](#delivery-status)). A priced tweet is refused here | `NewTweetEvent` (`domain.Tweet`) | `domain.Tweet` |
 | `/private/post/tweet/edit` | private | Edit the text of one of the owner's tweets or replies; a sponsored tweet cannot be edited. The previous text is kept as an edit record, existing retweets of the tweet are cancelled, and a reply's edit goes to the parent author's node with `/public/post/reply/edit` | `EditTweetEvent` | `EditTweetResponse` (`domain.Tweet`) |
 | `/private/delete/tweet` | private | Delete a tweet from the local store. For the owner's own tweet, followers get the deletion on the gossip topic. With `parent_id` or `root_id` it deletes a reply (the owner's own, or any reply in the owner's thread); deleting an own reply is forwarded to the parent author's node with `/public/delete/reply` | `DeleteTweetEvent` | `Accepted` |
 | `/private/post/import/twitter/tweet` | private | Import one original tweet from an X archive. The client unpacks the archive and sends the tweets one by one; photos go through the same pipeline as an upload | `ImportTweetEvent` | `ImportTwitterArchiveResponse` |
@@ -41,34 +41,43 @@ The member node's handlers are in [`core/handler`](https://github.com/Warp-net/w
 | `/public/delete/timeline` | public | A followed author's deletion, delivered the same way | `DeleteTweetEvent` | `Accepted` |
 | `/public/get/tweet` | public | One tweet, from the local store or the author's node. A sponsored tweet comes as a teaser (no text, media or poll) unless the caller is the author's own node or device | `GetTweetEvent` | `domain.Tweet` |
 | `/public/get/tweets` | public | A user's tweets, refreshed from their node. With `root_id` or `parent_id` set, the replies under that tweet; with `root_user_id` set, they are asked from the thread author's node | `GetAllTweetsEvent` | `TweetsResponse` |
+| `/public/get/replies` | public | Replies a user left under any tweet, their own threads and other people's alike, newest first. Asked from that user's node; when it is offline, or the user is this node's owner, answered from the local index | `GetAllTweetsEvent` (`user_id`) | `TweetsResponse` |
 | `/public/get/tweetstats` | public | Counters of a tweet (views, retweets, replies, reactions per emoji) and the owner's own reaction. For another user's tweet they come from the author's node | `GetTweetStatsEvent` | `TweetStatsResponse` |
 | `/public/post/reply` | public | A reply to a thread that lives on this node, sent by the replier's node. Stored, and the owner is notified | `NewTweetEvent` | `domain.Tweet` |
 | `/public/post/reply/edit` | public | The reply author's edit, applied to the copy this node keeps | `EditTweetEvent` | `Accepted` |
 | `/public/delete/reply` | public | The reply author's deletion, applied to the copy this node keeps | `DeleteTweetEvent` | `Accepted` |
-| `/public/post/retweet` | public | Retweet or quote a tweet; stored locally and forwarded to the author's node, which notifies the author | `NewRetweetEvent` (`domain.Tweet`) | `domain.Tweet` |
-| `/public/post/unretweet` | public | Undo a retweet, locally and on the author's node | `UnretweetEvent` | `Accepted` |
+| `/public/post/retweet` | public | Retweet or quote a tweet; stored locally with `status: pending`, answered at once and forwarded in the background to the author's node, which notifies the author | `NewRetweetEvent` (`domain.Tweet`) | `domain.Tweet` |
+| `/public/post/unretweet` | public | Undo a retweet locally, then on the author's node in the background | `UnretweetEvent` | `Accepted` |
 | `/public/post/pin` | public | Pin a tweet on its author's profile; only the author's own node or device may do it | `PinTweetEvent` | `domain.Tweet` |
 | `/public/post/unpin` | public | Unpin it | `PinTweetEvent` | `domain.Tweet` |
+
+### Delivery status
+
+A reply, retweet, quote or chat message bound for another node carries a `status` field: `pending` until the addressee's node confirms the write, then `delivered`; `expired` when the [outbox](../protocol.md#outbox-for-offline-peers) gives up on it after 30 days. A chat message whose receiver's profile could not be read is answered with `undelivered` and is not sent. The node sets the status itself through a private route that clients do not call:
+
+| Route | Vis | Purpose | Request | Response |
+|---|---|---|---|---|
+| `/private/post/delivery` | private | The node's own report that a forwarded write reached its addressee (`is_delivered: true`) or expired. `path` names the route the write went to and `body` repeats it. Sent by the node to itself through a self-stream | `DeliveryEvent` | `Accepted` |
 
 ## Reactions, views and polls
 
 | Route | Vis | Purpose | Request | Response |
 |---|---|---|---|---|
-| `/public/post/react` | public | React to a tweet with an emoji (`❤️` if `emoji` is empty); forwarded to the author's node, which notifies the author | `ReactionEvent` | `ReactionsCountResponse` |
-| `/public/post/unreact` | public | Remove a reaction, locally and on the author's node | `UnreactionEvent` | `ReactionsCountResponse` |
-| `/public/post/view` | public | Count a view of a tweet; the owner's own view is forwarded to the author's node | `ViewEvent` | `ViewsCountResponse` |
+| `/public/post/react` | public | React to a tweet with an emoji (`❤️` if `emoji` is empty); answered with the local count and forwarded in the background to the author's node, which notifies the author | `ReactionEvent` | `ReactionsCountResponse` |
+| `/public/post/unreact` | public | Remove a reaction locally, then on the author's node in the background | `UnreactionEvent` | `ReactionsCountResponse` |
+| `/public/post/view` | public | Count a view of a tweet and answer with the local count; the owner's own view is forwarded to the author's node in the background | `ViewEvent` | `ViewsCountResponse` |
 | `/public/get/tweet/reactors` | public | Users who reacted to a tweet; asked from the author's node when `owner_user_id` names another user | `GetTweetReactorsEvent` | `UsersResponse` |
 | `/public/get/tweet/retweeters` | public | Users who retweeted a tweet, asked the same way | `GetTweetRetweetersEvent` | `UsersResponse` |
 | `/private/get/reactions` | private | Tweets the owner reacted to, as references to load with `/public/get/tweet` | `GetReactionsEvent` | `GetReactionsResponse` |
-| `/public/post/poll/vote` | public | Vote in a tweet's poll; the vote is forwarded to the author's node | `PollVoteEvent` | `PollResultsResponse` |
+| `/public/post/poll/vote` | public | Vote in a tweet's poll; the vote is stored locally and forwarded to the author's node in the background | `PollVoteEvent` | `PollResultsResponse` |
 | `/public/get/poll` | public | Poll results, counted on the author's node; the owner's own vote is answered locally | `GetPollEvent` | `PollResultsResponse` |
 
 ## Follows and trust
 
 | Route | Vis | Purpose | Request | Response |
 |---|---|---|---|---|
-| `/public/post/follow` | public | Follow a user: record it, send the follow to their node (which notifies them) and subscribe to their gossip topic. On the followed user's node the same route records the new follower | `NewFollowEvent` | `Accepted` |
-| `/public/post/unfollow` | public | Unfollow, locally and on their node, and unsubscribe from their topic | `NewUnfollowEvent` | `Accepted` |
+| `/public/post/follow` | public | Follow a user: record it, subscribe to their gossip topic, answer, and send the follow to their node (which notifies them) in the background. On the followed user's node the same route records the new follower | `NewFollowEvent` | `Accepted` |
+| `/public/post/unfollow` | public | Unfollow and unsubscribe from their topic locally, answer, and tell their node in the background | `NewUnfollowEvent` | `Accepted` |
 | `/public/post/isfollowing` | public | Whether this node's owner follows `user_id` | `GetIsFollowingEvent` | `IsFollowingResponse` |
 | `/public/post/isfollower` | public | Whether `user_id` follows this node's owner | `GetIsFollowingEvent` | `IsFollowerResponse` |
 | `/public/get/followers` | public | Followers of a user; asked from that user's node when it is not the owner | `GetFollowersEvent` | `FollowersResponse` |
@@ -84,7 +93,8 @@ The member node's handlers are in [`core/handler`](https://github.com/Warp-net/w
 | `/public/get/users` | public | Users this node knows. In the background the list is refreshed from the node of `user_id`, or from the [bridge gateway](../bridge.md) when `user_id` is the owner | `GetAllUsersEvent` | `UsersResponse` |
 | `/public/get/users/search` | public | Search the users this node knows | `SearchUsersEvent` | `SearchUsersResponse` (`UsersResponse`) |
 | `/public/get/whotofollow` | public | Follow suggestions, one page per network (`warpnet`, `mastodon`, `threads`, `nostr`) in `networks`, paged by `cursors`; the top-level `users` and `cursor` repeat the `warpnet` page | `GetWhoToFollowEvent` | `WhoToFollowResponse` |
-| `/private/post/user` | private | Update the owner's profile | `NewUserEvent` (`domain.User`) | `domain.User` |
+| `/private/post/user` | private | Update the owner's profile, including `linked_accounts` (Boosty and Fansly) |
+| `/private/get/user/linked` | private | Check one linked account of a user. Returns the 8-emoji code built from that user's node ID, the platform and the username, and whether this node found the code in the account's name or bio through the platform's public API. `platform` is `boosty` or `fansly`. A confirmation is cached for 24 hours; a miss is not cached | `GetUserLinkedEvent` | `GetUserLinkedResponse` | `NewUserEvent` (`domain.User`) | `domain.User` |
 
 ## Chats
 
@@ -92,8 +102,8 @@ Chats with bridged users are refused.
 
 | Route | Vis | Purpose | Request | Response |
 |---|---|---|---|---|
-| `/public/post/chat` | public | Create a chat with another user; the chat is also created on their node | `NewChatEvent` | `ChatCreatedResponse` (`domain.Chat`) |
-| `/public/post/message` | public | Send a message; stored locally and delivered to the other user's node, which notifies them | `NewMessageEvent` (`domain.ChatMessage`) | `NewMessageResponse` (`domain.ChatMessage`) |
+| `/public/post/chat` | public | Create a chat with another user locally. Nothing is sent: the other node stores the chat together with its first message. A chat pushed by an older node is acknowledged but not stored | `NewChatEvent` | `ChatCreatedResponse` (`domain.Chat`) |
+| `/public/post/message` | public | Send a message; stored locally with `status: pending`, answered at once and forwarded in the background to the other user's node, which stores the chat if it is new and notifies them | `NewMessageEvent` (`domain.ChatMessage`) | `NewMessageResponse` (`domain.ChatMessage`) |
 | `/private/get/chat` | private | One chat | `GetChatEvent` | `GetChatResponse` (`domain.Chat`) |
 | `/private/get/chats` | private | The owner's chats | `GetAllChatsEvent` | `ChatsResponse` |
 | `/private/delete/chat` | private | Delete a chat locally | `DeleteChatEvent` | `Accepted` |
@@ -128,7 +138,7 @@ Media travel inside JSON as base64 data URIs (`data:<mime>;base64,<data>`). The 
 
 ## Settings
 
-Gateway, rate-limit, network and wallet settings are stored in the node's database and applied when the member node starts.
+Gateway, rate-limit, network, wallet and Meshtastic settings are stored in the node's database and applied when the member node starts.
 
 | Route | Vis | Purpose | Request | Response |
 |---|---|---|---|---|
@@ -144,6 +154,8 @@ Gateway, rate-limit, network and wallet settings are stored in the node's databa
 | `/private/post/settings/wallet` | private | Save them; the endpoint must be an http(s) URL | `UpdateWalletSettingsEvent` (`domain.WalletSettings`) | `GetWalletSettingsResponse` |
 | `/private/get/settings/sponsored` | private | Minimum TRX stake a buyer's wallet needs to buy the owner's sponsored tweets | none | `GetSponsoredSettingsResponse` (`domain.SponsoredSettings`) |
 | `/private/post/settings/sponsored` | private | Save it | `UpdateSponsoredSettingsEvent` (`domain.SponsoredSettings`) | `GetSponsoredSettingsResponse` |
+| `/private/get/settings/meshtastic` | private | The Meshtastic board (`device`: a serial port or `tcp://host[:port]`) and the index of its Warpnet channel used by [meshrelay](../discovery.md#meshtastic-radio), with the start-up values filled in | none | `GetMeshtasticSettingsResponse` (`domain.MeshtasticSettings`) |
+| `/private/post/settings/meshtastic` | private | Save them; `tcp://` needs a host and the channel is at most 7. An empty `device` turns meshrelay off | `UpdateMeshtasticSettingsEvent` (`domain.MeshtasticSettings`) | `GetMeshtasticSettingsResponse` |
 
 `ratelimit.Settings` is defined in [`core/ratelimit/settings.go`](https://github.com/Warp-net/warpnet/blob/main/core/ratelimit/settings.go).
 

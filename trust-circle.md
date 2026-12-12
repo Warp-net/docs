@@ -26,7 +26,7 @@ In the desktop app and the remote node's browser dashboard:
 | Posts | Images and videos are replaced by a "Media from an unfamiliar author" placeholder with a Show button. Text is never touched. The media is not downloaded until you tap |
 | Notifications | Follows, reactions, retweets, replies, mentions and messages from unfamiliar people go to an "Unfamiliar" tab with its own unread count. Other notifications, such as moderation results, stay in the main list |
 | Sidebar badges | Unread items from unfamiliar people do not light the notification or message badge (only the first page of notifications is checked) |
-| Messages | Chats with unfamiliar people sit under "Message requests". Replying or sending a message in one moves it to your chats |
+| Messages | Chats with unfamiliar people sit under "Message requests". A chat reaches you only with its first message, so someone who only opened a chat with you leaves nothing there. Replying or sending a message in one moves it to your chats |
 | Your own threads | Replies from unfamiliar people are folded into "Show N replies from unfamiliar people" |
 | Profiles | A profile of someone in your circle shows a medal next to the handle |
 | Search, Who to follow | People in your circle are listed first within each page |

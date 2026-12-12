@@ -169,7 +169,7 @@ Prefix scans are paginated. A page holds 20 items by default and at most 1,000. 
 |---|---|
 | `/AUTH` | The owner record (user ID, node ID, login, creation time) |
 | `/USERS` | Profiles: the owner's and every user this node has seen, plus an index by node ID |
-| `/TWEETS` | Posts and replies, edits, post, reply, retweet and view counters, retweeters, viewers, posts blocked by a moderation verdict |
+| `/TWEETS` | Posts and replies, an index of replies by their author (`/TWEETS/REPLIES`), edits, post, reply, retweet and view counters, retweeters, viewers, posts blocked by a moderation verdict |
 | `/TIMELINE` | The owner's home timeline |
 | `/REACTIONS` | Reaction totals, per-emoji counts, who reacted, the posts each user reacted to |
 | `/POLLS` | Per-option vote counters and each voter's choice |
@@ -184,7 +184,7 @@ Prefix scans are paginated. A page holds 20 items by default and at most 1,000. 
 | `/SPONSOREDMEDIA` | Per-buyer marked copies of paid media and image hashes of paid posts |
 | `/ORDERS`, `/ORDERPAYERS` | Orders for paid posts and the buyer node bound to each payer address |
 | `/WALLETS` | Public wallet addresses per chain and user |
-| `/SETTINGS` | Notification settings and node settings (gateway, rate limits, sponsored content, network, wallet) |
+| `/SETTINGS` | Notification settings and node settings (gateway, rate limits, sponsored content, network, wallet, Meshtastic) |
 | `/ALIASES` | Paired mobile devices |
 | `/OUTBOX` | Writes waiting for an offline peer (see below) |
 | `/NODES` | The libp2p peerstore, DHT records and the peer blocklist (nodes of users the owner blocked) |
@@ -219,7 +219,8 @@ When a member node sends a write to another node (a follow, a reply to someone's
 ```
 
 - If the peer confirms, the entry is deleted.
-- If the peer is offline or the send fails, the entry stays and the caller is told the write was queued.
+- The handler answers the caller before the send, so a slow or offline peer never holds the UI. If the peer is offline or the send fails, the entry stays.
+- When the peer confirms a reply, retweet, quote or chat message, its stored copy is marked `delivered`; when the entry expires, `expired`.
 - Queued writes are retried when the peer connects, every 5 minutes, and when the node starts.
 - If the peer answers with a rate-limit error, that route stays queued for the next attempt.
 - The same write queued twice in a row for the same peer is stored once.

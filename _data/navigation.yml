@@ -21,6 +21,9 @@
     - title: Backup and restore
       title_ru: Резервное копирование
       url: /user-guide/backup-and-restore.html
+    - title: Meshtastic radio
+      title_ru: Радио Meshtastic
+      url: /user-guide/meshtastic.html
     - title: FAQ
       title_ru: Вопросы и ответы
       url: /faq.html

@@ -194,6 +194,8 @@ Echo-узел — это тестовый бот: аккаунт с именем
 | `--logging.level` | `LOGGING_LEVEL` | `info` | все, кроме echo | `debug`, `info`, `warn` или `error`. При неизвестном значении используется `info` (у модератора — `error`). |
 | `--logging.format` | `LOGGING_FORMAT` | `text` | все | `text`; любое другое значение включает JSON |
 | `--database.dir` | `DATABASE_DIR` | `storage` | десктоп, удаленный | Имя папки внутри `<data>/<network>/` |
+| `--node.meshrelay.device` | `NODE_MESHRELAY_DEVICE` | пусто | десктоп, удаленный | Плата Meshtastic для [пробивки NAT через сеть LoRa](../discovery.md#meshtastic-radio): последовательный порт (`/dev/ttyACM0`) или `tcp://host[:port]`. Пусто — выключено. **Settings → Meshtastic** имеет приоритет. Настройка: [Радио Meshtastic](meshtastic.md) |
+| `--node.meshrelay.channel` | `NODE_MESHRELAY_CHANNEL` | `1` | десктоп, удаленный | Номер (от 1 до 7) канала `warpnet` на плате |
 | `--wallet.binary-path` | `WALLET_BINARY_PATH` | пусто | десктоп, удаленный, echo | Бинарный файл платежного движка для кошелька; если пусто, используется встроенный в узел |
 | `--wallet.endpoint` | `WALLET_ENDPOINT` | `https://nile.trongrid.io` в `testnet`, `https://api.trongrid.io` в `warpnet` | десктоп, удаленный, echo | Эндпоинт TRON API для кошелька |
 
