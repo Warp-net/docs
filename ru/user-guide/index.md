@@ -185,7 +185,7 @@ warpnet --node.network mainnet   # основная сеть
 | Ваши настройки | Закладки, блокировки, игнорирование (mute), фильтры по ключевым словам. Изображения и видео от людей вне вашего [круга доверия](../trust-circle.md) загружаются только по нажатию; настройка **Show media from unfamiliar authors** в **Settings → Preferences** загружает их сразу |
 | Перенос истории | **Import tweets from X** (главный экран или **Settings**): оригинальные посты из вашего архива X, до четырех фотографий в каждом; ответы, ретвиты, GIF и видео пропускаются |
 | Другие сети | Аккаунты Mastodon, Threads и Nostr через шлюз моста; см. [Мосты](../bridge.md) |
-| Узел | **Settings → Node rating**, **Devices**, **Network**, **Rate limiting**, **Bridge gateway**, **Meshtastic** (экспериментально: [связь с пирами за NAT через радиосеть LoRa](../discovery.md#meshtastic-radio)) |
+| Узел | **Settings → Node rating**, **Devices**, **Network**, **Rate limiting**, **Bridge gateway**, **Meshtastic** (экспериментально: [связь с пирами за NAT через радиосеть LoRa](meshtastic.md)) |
 | Экспериментальное | Спонсорские посты, которые читатель открывает, заплатив в USDT в сети TRON, и кошелек TRON (кошелек только в testnet) |
 
 ### Привязанные аккаунты {#linked-accounts}

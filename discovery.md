@@ -92,7 +92,7 @@ For every peer heard on the radio:
 
 Peers found this way enter discovery under the source `meshtastic`, so the logs tell them apart from mDNS. The board is opened in the background: a missing or misconfigured board only logs an error and the node runs without radio. A board lost later is not reconnected until the next start. If the channel at the configured index is not named `warpnet`, the node logs a warning, because other nodes will not hear it.
 
-Set the board in **Settings → Meshtastic** or with `--node.meshrelay.device` and `--node.meshrelay.channel`; see [Running a node](user-guide/running-a-node.md#configuration-reference).
+Set the board in **Settings → Meshtastic** or with `--node.meshrelay.device` and `--node.meshrelay.channel`. Step-by-step setup: [Meshtastic radio](user-guide/meshtastic.md).
 
 ## Inbound info requests
 

@@ -185,7 +185,7 @@ A Twitter-style network with nothing in the middle. Everything below is served b
 | Your controls | Bookmarks, blocks, mutes, keyword filters. Images and videos from people outside your [trust circle](../trust-circle.md) wait for a tap; **Show media from unfamiliar authors** in **Settings → Preferences** loads them right away |
 | Bring your history | **Import tweets from X** (Home screen or **Settings**): original tweets with up to four photos each from your X archive; replies, retweets, GIFs and videos are skipped |
 | Other networks | Mastodon, Threads and Nostr accounts through a bridge gateway; see [Bridges](../bridge.md) |
-| Node | **Settings → Node rating**, **Devices**, **Network**, **Rate limiting**, **Bridge gateway**, **Meshtastic** (experimental: [reach peers behind NAT over a LoRa radio mesh](../discovery.md#meshtastic-radio)) |
+| Node | **Settings → Node rating**, **Devices**, **Network**, **Rate limiting**, **Bridge gateway**, **Meshtastic** (experimental: [reach peers behind NAT over a LoRa radio mesh](meshtastic.md)) |
 | Experimental | Sponsored tweets that readers unlock by paying in USDT on TRON, and a TRON wallet (wallet on testnet only) |
 
 ### Linked accounts

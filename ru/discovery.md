@@ -92,7 +92,7 @@ Member-узел с LoRa-платой [Meshtastic](https://meshtastic.org) ([`cor
 
 Найденные так пиры попадают в discovery с источником `meshtastic`, поэтому в логах их легко отличить от mDNS. Плата открывается в фоне: если ее нет или она настроена неверно, узел пишет ошибку в лог и работает без радио. Если плата пропала позже, узел не переподключается к ней до следующего запуска. Если канал с указанным номером называется не `warpnet`, узел пишет предупреждение: другие узлы его не услышат.
 
-Плата задается в **Settings → Meshtastic** или флагами `--node.meshrelay.device` и `--node.meshrelay.channel`; см. [Запуск узла](user-guide/running-a-node.md#configuration-reference).
+Плата задается в **Settings → Meshtastic** или флагами `--node.meshrelay.device` и `--node.meshrelay.channel`. Пошаговая настройка: [Радио Meshtastic](user-guide/meshtastic.md).
 
 ## Входящие запросы info {#inbound-info-requests}
 
