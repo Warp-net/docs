@@ -38,14 +38,14 @@ Warpnet has three node types. Each reports its type in the node information it s
 
 The **bridge gateway** that connects Warpnet to Mastodon and the Fediverse, Threads and Nostr lives in its own repository and joins the network as an ordinary libp2p peer. See [Bridges](bridge.md).
 
-All three types are built on the same core ([`core/node`](https://github.com/Warp-net/warpnet/tree/main/core/node)): the same transport stack, connection limits, hole punching and circuit relay v2 service. They differ in which routes they register and what they keep.
+All three types are built on the same core ([`core/node`](https://github.com/Warp-net/warpnet/tree/main/core/node)): the same transport stack, connection limits, hole punching and circuit relay v2 service. They differ in which routes they register and what they keep. Only members also join the BitTorrent Mainline DHT to meet other nodes behind NAT.
 
 ### Bootstrap nodes
 
 "Bootstrap node" is a position, not a node type: it is any address in a node's **bootstrap list**. A node uses its list as:
 
 - the first peers it connects to, from which its DHT routing table is filled;
-- the only relays it reserves circuit relay slots on when it is behind NAT (libp2p AutoRelay with static relays, [`core/warpnet/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/warpnet/options.go));
+- the first relays it tries for circuit relay slots when it is behind NAT (libp2p AutoRelay with static relays, [`core/node/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/node/options.go)); it also tries every known peer that offers the relay protocol;
 - on a member node, also the peers with the highest connection priority and the list it hands to paired phones in the pairing QR code.
 
 Where the list comes from:
@@ -140,9 +140,9 @@ A short map of the machinery. Each paragraph links to the page that covers it in
 
 **Wire protocol.** Every operation is a route such as `/private/post/tweet/0.0.0` or `/public/get/user/0.0.0`, carried over a libp2p stream as a signed JSON envelope. `private` routes act on the owner's own data and are served only to the node itself and its paired devices; `public` routes are what other peers may ask for. GossipSub topics carry broadcasts. See [Protocol](protocol.md) and the [route reference](developer-guide/api.md).
 
-**Discovery.** A member node learns about peers from four sources: the DHT, gossip announcements, the peers that call it for node information, and mDNS on the local network. For each new peer it fetches the node information and, if the peer is a member, its user profile. When the connection manager has to trim connections, it keeps the bootstrap peers and publicly reachable, well-rated peers longest. See [Discovery](discovery.md).
+**Discovery.** A member node learns about peers from five sources: the Kademlia DHT, the BitTorrent Mainline DHT (for nodes behind NAT), gossip announcements, the peers that call it for node information, and mDNS on the local network. For each new peer it fetches the node information and, if the peer is a member, its user profile. When the connection manager has to trim connections, it keeps the bootstrap peers and publicly reachable, well-rated peers longest. See [Discovery](discovery.md).
 
-**Network and transport.** All node types and both mobile apps use one stack: TCP, a TLS layer that makes the connection look like ordinary HTTPS to deep packet inspection, the PSK, Noise XX encryption and yamux multiplexing. NAT traversal uses UPnP/NAT-PMP, AutoNAT v2, hole punching and, as a fallback, circuit relay v2 through the nodes of the bootstrap list. See [Network](network.md).
+**Network and transport.** All node types and both mobile apps use one stack: TCP, a TLS layer that makes the connection look like ordinary HTTPS to deep packet inspection, the PSK, Noise XX encryption and yamux multiplexing. NAT traversal uses UPnP/NAT-PMP, AutoNAT v2, hole punching (DCUtR over a relayed connection, and on member nodes a direct punch arranged through the Mainline DHT) and, as a fallback, circuit relay v2 through the bootstrap nodes or other relay-capable peers. See [Network](network.md).
 
 **Synchronization.** There is no global state to agree on. The two things that converge across nodes are post statistics (views, reactions, replies, reposts, poll votes) and node ratings. Both are signed, Merkle-CRDT stores replicated over gossip. See [Synchronization](synchronization.md).
 

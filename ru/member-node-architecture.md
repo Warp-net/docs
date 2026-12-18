@@ -45,8 +45,8 @@ Member-узел — это узел, который запускает поль�
 - загружает из базы данных настройки ограничения частоты запросов, сети и кошелька;
 - создает модуль уведомлений (хранилище в приложении и email), репозиторий пользователей, сервис обнаружения и mDNS;
 - собирает пользователей, на которых подписан владелец (кроме пользователей из мостов), чтобы gossip с самого начала подписался на их топики;
-- создает сервис GossipSub, DHT и клиент кошелька;
-- собирает опции libp2p: идентичность, peerstore с сохранением в базе данных, PSK, TCP-слушатели на IPv4 и IPv6, маршрутизацию через DHT, AutoRelay, ограниченный bootstrap-узлами, фильтр соединений (connection gater) для пиров из блоклиста и опции, общие для всех типов узлов ([`core/warpnet/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/warpnet/options.go)).
+- создает сервис GossipSub, пробивщик NAT, DHT (Kademlia плюс Mainline DHT, которая передает найденные узлы пробивщику) и клиент кошелька;
+- собирает опции libp2p: идентичность, peerstore с сохранением в базе данных, PSK, TCP-слушатели на IPv4 и IPv6, маршрутизацию через DHT, AutoRelay по bootstrap-узлам и пирам из peerstore, которые поддерживают relay, фильтр соединений (connection gater) для пиров из блоклиста и опции, общие для всех типов узлов ([`core/warpnet/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/warpnet/options.go)).
 
 ### Start {#start}
 
@@ -54,7 +54,7 @@ Member-узел — это узел, который запускает поль�
 
 1. Создает libp2p-хост ([`core/node/node.go`](https://github.com/Warp-net/warpnet/blob/main/core/node/node.go)) с менеджером ресурсов, менеджером соединений, yamux, hole punching и сервисом circuit relay v2.
 2. Подключает очередь исходящих (outbox) для недоставленных записей.
-3. Запускает обнаружение, затем GossipSub (обнаружение должно работать первым, потому что слушатель gossip передает в него данные), затем mDNS.
+3. Запускает обнаружение, затем GossipSub (обнаружение должно работать первым, потому что слушатель gossip передает в него данные), затем mDNS, радио Meshtastic и пробивщик NAT.
 4. Запускает CRDT-хранилища для статистики постов и рейтингов узлов, затем движок рейтинга.
 5. Устанавливает middleware потоков и подключает движок рейтинга к событиям хоста, middleware, обнаружения и самого узла.
 6. Запускает круг доверия.
@@ -118,7 +118,7 @@ Member-узел устанавливает четыре middleware; первый
 | Обработчики | [`core/handler`](https://github.com/Warp-net/warpnet/tree/main/core/handler) | по одному обработчику на маршрут |
 | Репозитории | [`database`](https://github.com/Warp-net/warpnet/tree/main/database) | хранение поверх BadgerDB, по одному репозиторию на функцию |
 | Gossip | [`core/pubsub`](https://github.com/Warp-net/warpnet/tree/main/core/pubsub), [`cmd/node/member/pubsub`](https://github.com/Warp-net/warpnet/tree/main/cmd/node/member/pubsub) | топики GossipSub, обновления для подписчиков, жалобы |
-| Обнаружение | [`core/discovery`](https://github.com/Warp-net/warpnet/tree/main/core/discovery), [`core/dht`](https://github.com/Warp-net/warpnet/tree/main/core/dht), [`core/mdns`](https://github.com/Warp-net/warpnet/tree/main/core/mdns) | поиск пиров и выяснение, кто их запускает |
+| Обнаружение | [`core/discovery`](https://github.com/Warp-net/warpnet/tree/main/core/discovery), [`core/dht`](https://github.com/Warp-net/warpnet/tree/main/core/dht), [`core/mdns`](https://github.com/Warp-net/warpnet/tree/main/core/mdns), [`core/holepunch`](https://github.com/Warp-net/warpnet/tree/main/core/holepunch) | поиск пиров, пробивка NAT и выяснение, кто их запускает |
 | CRDT-хранилища | [`core/crdt`](https://github.com/Warp-net/warpnet/tree/main/core/crdt) | реплицируемая статистика постов и рейтинги узлов |
 | Рейтинг | [`core/rating`](https://github.com/Warp-net/warpnet/tree/main/core/rating) | оценивает пиров по наблюдаемому поведению |
 | Круг доверия | [`core/trust`](https://github.com/Warp-net/warpnet/tree/develop/core/trust) | пользователи, которым доверяет владелец, по графу подписок |
@@ -162,7 +162,7 @@ GossipSub оценивает пиров по их рейтингу: сообще
 
 ### Обнаружение {#discovery}
 
-Обнаружение берет пиров-кандидатов из DHT, gossip-анонсов, mDNS и от пиров, которые вызывают `/public/get/info/0.0.0`; анонсы ограничиваются по частоте для каждого IP-адреса. К каждому кандидату узел подключается, запрашивает информацию об узле и задает приоритет соединения по доступности пира. Для member-пира он также загружает и сохраняет профиль пользователя — так пользователи появляются в поиске и в рекомендациях (who to follow). К relay-узлам, модераторам и шлюзу моста узел подключается, но не добавляет их как пользователей. Пиры из блоклиста пропускаются. См. [Обнаружение](discovery.md).
+Обнаружение берет пиров-кандидатов из DHT (в том числе узлы, до которых узел пробился через Mainline DHT), gossip-анонсов, mDNS и от пиров, которые вызывают `/public/get/info/0.0.0`; анонсы ограничиваются по частоте для каждого IP-адреса. К каждому кандидату узел подключается, запрашивает информацию об узле и задает приоритет соединения по доступности пира. Для member-пира он также загружает и сохраняет профиль пользователя — так пользователи появляются в поиске и в рекомендациях (who to follow). К relay-узлам, модераторам и шлюзу моста узел подключается, но не добавляет их как пользователей. Пиры из блоклиста пропускаются. См. [Обнаружение](discovery.md).
 
 ### База данных {#database}
 

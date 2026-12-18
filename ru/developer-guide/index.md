@@ -289,9 +289,9 @@ warpnet/
 | `core/stream` | тип маршрута, фрейминг запросов, loopback-потоки, пул потоков, очередь исходящих |
 | `core/handler` | по одному файлу на функцию; обычно добавлять приходится именно такой файл |
 | `core/middleware` | логирование, ограничение частоты запросов, проверка подписи, идемпотентность |
-| `core/discovery`, `core/dht`, `core/mdns` | обнаружение пиров |
+| `core/discovery`, `core/dht`, `core/mdns` | обнаружение пиров; `core/dht` прячет за одним фасадом Kademlia DHT (`internal`) и BitTorrent Mainline DHT (`external`) |
 | `core/pubsub` | топики GossipSub |
-| `core/relay`, `core/holepunch` | сервис circuit relay v2 и отказы в резервации, трассировка hole punching |
+| `core/relay`, `core/holepunch` | сервис circuit relay v2 и отказы в резервации; трассировка DCUtR и пробивщик NAT, которого питает Mainline DHT |
 | `core/crdt` | реплицируемые счетчики и хранилище рейтингов (см. [Синхронизация](../synchronization.md)) |
 | `core/rating`, `core/ratelimit` | репутация узлов, лимиты на пира |
 | `core/trust` | круг доверия |
