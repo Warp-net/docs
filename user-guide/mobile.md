@@ -42,6 +42,10 @@ Each app contains its own peer-to-peer client and connects to your node directly
 
 No camera, or the computer is elsewhere? Under the QR code, click **Copy connection data**. On the phone, choose **Enter pairing data manually**, paste the data and tap **Pair**. Send it to the phone over a channel you trust: anyone holding it can pair a device with your node.
 
+### Demo mode
+
+To look around before setting up a node, tap **Try the demo: no node, no network** on the pairing screen. The app then talks to a small node simulated inside the app, with sample users, tweets and a chat; nothing goes to the network, and what you post is lost when you leave. The demo is never saved as a pairing: log out (Android) or unpair (iOS) to leave it, and a real pairing you had stays in place.
+
 ### What the QR code contains
 
 The QR code carries your node's pairing data, compressed with gzip and encoded with Base45 so it fits in a QR code. **Copy connection data** gives the same data as plain JSON.
@@ -116,6 +120,7 @@ Both apps cover the everyday social features. Node administration stays on the c
 ## Privacy on the phone
 
 - The phone stores its own key and the pairing data. It does not store your login, password or your node's private key.
+- Once you have paid for any sponsored tweet, the apps forbid screenshots and screen recording, to protect the content you bought. After pairing they ask your node for your orders (`/private/get/sponsored/orders`) and remember the answer, so the protection holds from the next start even before the node is reached. Android marks every window secure (`FLAG_SECURE`); iOS, which has no such switch, draws the app in a layer that captures leave blank.
 - The phone connects to your node's bootstrap nodes. They see the phone's IP address, its peer ID and an app name (`warpdroid` or `warpfone`), not your posts or messages.
 - The phone uses whatever bootstrap list your node gives it. To keep the project's relays out of the path, run your own [relay node](running-a-node.md#relay-node) and put it in your node's list (**Settings → Network** or `--node.bootstrap`).
 - Connections are wrapped in a TLS layer that imitates a browser talking to `www.googleapis.com`, so network monitors such as PCAPdroid show that name next to your node's or a relay's address. Nothing is sent to Google. See [Network and transport](../network.md).

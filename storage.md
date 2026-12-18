@@ -17,7 +17,7 @@ Every member node keeps its owner's data in an encrypted database on the owner's
 | One database per | Network (`warpnet`, `testnet`) and database directory name |
 | Who stores data on disk | Member nodes: the desktop app and the remote node |
 | Who keeps its data in memory only | The echo node, relays and moderators |
-| Backup or export command | None (see [Backup](#backup-and-export)) |
+| Backup or export | **Settings → Where is my data?** in the desktop app: export a `.zip` snapshot, import one, delete the data (see [Backup](#backup-and-export)) |
 
 ## Where data lives
 
@@ -173,7 +173,8 @@ Prefix scans are paginated. A page holds 20 items by default and at most 1,000. 
 | `/TIMELINE` | The owner's home timeline |
 | `/REACTIONS` | Reaction totals, per-emoji counts, who reacted, the posts each user reacted to |
 | `/POLLS` | Per-option vote counters and each voter's choice |
-| `/FOLLOW` | Followings, followers, their counts |
+| `/FOLLOW` | Followings, followers, their counts, pending follow requests |
+| `/SUBSCRIPTIONS` | Users whose posts the owner subscribed to (the bell on a profile), indexed both ways |
 | `/BLOCKS`, `/MUTES` | Users the owner blocked or muted |
 | `/FILTERS` | The owner's content filters |
 | `/BOOKMARKS` | Bookmarked posts |
@@ -187,6 +188,7 @@ Prefix scans are paginated. A page holds 20 items by default and at most 1,000. 
 | `/SETTINGS` | Notification settings and node settings (gateway, rate limits, sponsored content, network, wallet, Meshtastic) |
 | `/ALIASES` | Paired mobile devices |
 | `/OUTBOX` | Writes waiting for an offline peer (see below) |
+| `/DELIVERY` | Delivery mark of each forwarded object: `pending`, `delivered` or `expired` (see below) |
 | `/NODES` | The libp2p peerstore, DHT records and the peer blocklist (nodes of users the owner blocked) |
 | `/STATS/DAYS` | Replica of the stats CRDT |
 | `/RATING/DAYS` | Replica of the rating CRDT |
@@ -216,11 +218,12 @@ When a member node sends a write to another node (a follow, a reply to someone's
 
 ```text
 /OUTBOX/{destinationNodeId}/{messageId}   -> route, body, timestamp (JSON)
+/DELIVERY/{objectId}                      -> pending | delivered | expired
 ```
 
 - If the peer confirms, the entry is deleted.
 - The handler answers the caller before the send, so a slow or offline peer never holds the UI. If the peer is offline or the send fails, the entry stays.
-- When the peer confirms a reply, retweet, quote or chat message, its stored copy is marked `delivered`; when the entry expires, `expired`.
+- A write whose body has an `id` (a reply, retweet, quote, chat message and so on) also gets a delivery mark under `/DELIVERY/{id}`, written in the same transaction as the entry: `pending` when it is queued (kept for 31 days), `delivered` when the peer confirms it, `expired` when the entry expires. Settled marks are kept. Clients read them with `/private/get/delivery`; the stored tweet or message itself is not changed.
 - Queued writes are retried when the peer connects, every 5 minutes, and when the node starts.
 - If the peer answers with a rate-limit error, that route stays queued for the next attempt.
 - The same write queued twice in a row for the same peer is stored once.
@@ -235,9 +238,13 @@ There is no separate file store for media. Another user's image is fetched from 
 
 ## Backup and export
 
-There is no export, import or backup command for the database. What exists:
+The desktop app exports, imports and erases the database itself ([`cmd/node/member/app.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/member/app.go), [`database/local-store/db.go`](https://github.com/Warp-net/warpnet/blob/main/database/local-store/db.go)):
 
-- The database directory can be copied while the node is **stopped**. The copy can only be opened with the same login and password.
+- **Export** works while the node runs. Badger streams a consistent snapshot into a fresh database in a temporary folder next to the live one, opened with the same options and so the same encryption key; the snapshot's files are then stored uncompressed in a `.zip`. Copying the live files instead could catch them mid-write.
+- **Import** runs only with the database closed: the app stops the node, unpacks the archive into `<dir>.import`, checks that it holds a Badger manifest and key registry, renames the current folder to `<dir>.<YYYYMMDD-HHMMSS>`, moves the unpacked one into place and relaunches.
+- **Delete** stops the node, removes the folder and every `<dir>.<suffix>` folder beside it (the leftovers of imports) and relaunches into first-run sign-up.
+
+The remote node's dashboard shows only where the folder is; on a server, copy it by hand. The database directory can be copied while the node is **stopped**. An archive or a copy can only be opened with the same login and password.
 - The node ID is reproducible: the same login, password and network give the same node ID on any machine. A new, empty database still starts a new profile with a new user ID.
 - The wallet seed is not stored in the database either: it is derived from your identity key, network and login, so the same credentials give the same wallet.
 

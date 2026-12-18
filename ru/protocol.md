@@ -115,7 +115,7 @@ sequenceDiagram
 
 На member-узлах записи на другие узлы (любой маршрут, кроме `get`) проходят через постоянную очередь исходящих (outbox) ([`core/stream/outbox.go`](https://github.com/Warp-net/warpnet/blob/main/core/stream/outbox.go)). Запись сохраняется до отправки и удаляется, как только пир ответит чем угодно, кроме ошибки ограничения частоты запросов. Записи из очереди отправляются снова при запуске узла, при новом подключении пира и каждые 5 минут; запись в очереди истекает через 30 дней. Запись, идентичная последней поставленной в очередь для того же пира, сохраняется один раз. Повторно доставляемая запись уходит с новым `message_id`, поэтому кэш идемпотентности получателя не распознает в ней повтор. Чтения никогда не ставятся в очередь.
 
-Когда пир подтверждает ответ, ретвит, цитату или сообщение в чате, при первой отправке или при повторной доставке, узел сообщает об этом сам себе через `/private/post/delivery/0.0.0`, и `status` записи меняется с `pending` на `delivered`; истекшая запись получает `expired`. См. [Статус доставки](developer-guide/api.md#delivery-status).
+Очередь исходящих также хранит отметку доставки для id каждого пересылаемого объекта, в той же транзакции, что и элемент очереди: `pending`, когда запись поставлена в очередь, `delivered`, когда пир подтвердил ее при первой отправке или при повторной доставке, и `expired`, когда она истекла. Клиенты читают отметки через `/private/get/delivery/0.0.0`. См. [Статус доставки](developer-guide/api.md#delivery-status).
 
 ### Локальные вызовы идут тем же путем {#local-calls-use-the-same-path}
 
@@ -215,9 +215,9 @@ Member-, relay- и moderator-узлы оборачивают каждый мар
 
 | Лимит | Значение | К чему относится |
 |---|---|---|
-| Размер запроса | 50 MiB | `/private/post/image`, `/private/post/video`, `/private/post/import/twitter/tweet`, `/private/get/sponsored/buyer` |
+| Размер запроса | 50 MiB | `/private/post/image`, `/private/post/video`, `/private/post/chat/image`, `/private/post/chat/video`, `/private/post/import/twitter/tweet`, `/private/get/sponsored/buyer` |
 | Размер запроса | 1 MiB | все остальные маршруты |
-| Размер ответа | 50 MiB | `/public/get/image`, `/public/get/video`, `/public/get/sponsored/image`, `/public/get/sponsored/video` |
+| Размер ответа | 50 MiB | `/public/get/image`, `/public/get/video`, `/public/get/chat/image`, `/public/get/chat/video`, `/public/get/sponsored/image`, `/public/get/sponsored/video` |
 | Размер ответа | 8 MiB | остальные маршруты `get` |
 | Размер ответа | 1 MiB | все остальные маршруты |
 | Открытие потока (соединение + согласование) | 10 с | отправитель |

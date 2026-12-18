@@ -13,7 +13,7 @@ Warpnet has no central servers and no company holding accounts. The app you inst
 
 ### Desktop
 
-Download the app from **[warpnet.site/download](https://warpnet.site/download)**. The buttons there fetch the files of the [latest GitHub release](https://github.com/Warp-net/warpnet/releases/latest).
+Download the app from **[warpnet.site/download](https://warpnet.site/download)**. The buttons there fetch the files of the [latest GitHub release](https://github.com/Warp-net/warpnet/releases/latest). Every release, with all its files, is also mirrored to [Codeberg](https://codeberg.org/Warpnet/warpnet/releases), under the same tag.
 
 | System | File | What you run |
 |---|---|---|
@@ -32,7 +32,7 @@ Unpack the archive and run the file inside it. The Linux archive needs GTK 3 and
 
 | Installed from | How it updates |
 |---|---|
-| Windows or Linux archive | The app checks the latest release on GitHub a minute after start and then every hour. When a newer version is out, it asks you: **Update now** replaces the app and restarts it, so you sign in again; **Later** skips that version until the app restarts. If the app cannot replace its own file (it sits in a folder only the system can write to), it only tells you about the new version and offers **Download**. |
+| Windows or Linux archive | The app checks the latest release on Codeberg and on GitHub a minute after start and then every hour. When a newer version is out, it asks you: **Update now** replaces the app and restarts it, so you sign in again; **Later** skips that version until the app restarts. If the app cannot replace its own file (it sits in a folder only the system can write to), it only tells you about the new version and offers **Download**. |
 | Snap | Snap updates the app; the in-app updater is off. |
 | macOS | The app checks for releases the same way, but never replaces itself: when a newer version is out, it tells you and offers **Download**. Install the new version the same way as the first one. |
 
@@ -40,7 +40,7 @@ Start the app with `--node.self-update=false` to turn the check off.
 
 ### Verify the download
 
-Every archive on the [GitHub release page](https://github.com/Warp-net/warpnet/releases/latest) has a `<name>_checksums.txt` file with its SHA-256 hash and a `<name>_checksums.txt.sig` file with an Ed25519 signature of that file. Checking the hash:
+Every archive on the [GitHub release page](https://github.com/Warp-net/warpnet/releases/latest) and its [Codeberg](https://codeberg.org/Warpnet/warpnet/releases) mirror has a `<name>_checksums.txt` file with its SHA-256 hash and a `<name>_checksums.txt.sig` file with an Ed25519 signature of that file. Checking the hash:
 
 ```bash
 sha256sum -c warpnet_linux_amd64_checksums.txt        # Linux
@@ -177,22 +177,25 @@ A Twitter-style network with nothing in the middle. Everything below is served b
 
 | Area | Features |
 |---|---|
-| Posting | Tweets up to 2048 bytes, replies, retweets, quotes, edits, deletion, pinned tweets, polls (up to 4 options), images and video, emoji. In the desktop app, a reply, retweet or quote to someone else shows a spinner until their node has it, then a check |
+| Posting | Tweets up to 2048 bytes, replies, retweets, quotes, edits, deletion, pinned tweets, polls (up to 4 options), images and video, emoji. In the desktop app, a reply, retweet or quote to someone else shows a spinner until their node has it, then a check; a red mark if it could not be delivered within 30 days |
 | Reading | Home timeline, threads (opening a reply shows the thread above it), view counts, emoji reactions, who reacted and who retweeted |
-| People | Profiles with a Replies tab that lists all of the person's replies, follow and unfollow, user search (name, user ID or Fediverse handle), **Who to follow** with online status. Confirmed Boosty and Fansly accounts appear as badges next to the name; see [Linked accounts](#linked-accounts) |
-| Messages | Direct chats with text, images and video, delivered node to node; queued for up to 30 days while the other node is offline. In the desktop app your messages show a spinner until the other node has them, then a check. The other person sees a chat only once you send the first message |
+| People | Profiles with a Replies tab that lists all of the person's replies, follow and unfollow, user search (name, user ID or Fediverse handle), **Who to follow** with online status. Confirmed Boosty, Fansly and Telegram accounts appear as badges next to the name; see [Linked accounts](#linked-accounts) |
+| Messages | Direct chats with text, images and video, delivered node to node; queued for up to 30 days while the other node is offline. In the desktop app your messages show a spinner until the other node has them, then a check, or a red mark if they could not be delivered within 30 days. The other person sees a chat only once you send the first message |
 | Notifications | In-app notifications; optional e-mail through your own SMTP account (**Settings → Email notifications**) |
 | Your controls | Bookmarks, blocks, mutes, keyword filters. Images and videos from people outside your [trust circle](../trust-circle.md) wait for a tap; **Show media from unfamiliar authors** in **Settings → Preferences** loads them right away |
 | Bring your history | **Import tweets from X** (Home screen or **Settings**): original tweets with up to four photos each from your X archive; replies, retweets, GIFs and videos are skipped |
 | Other networks | Mastodon, Threads and Nostr accounts through a bridge gateway; see [Bridges](../bridge.md) |
+| Your data | **Settings → Where is my data?** shows the folder your node keeps everything in; in the desktop app it also exports the data to an archive, imports one and deletes the data. See [Backup and restore](backup-and-restore.md) |
 | Node | **Settings → Node rating**, **Devices**, **Network**, **Rate limiting**, **Bridge gateway**, **Meshtastic** (experimental: [reach peers behind NAT over a LoRa radio mesh](meshtastic.md)) |
 | Experimental | Sponsored tweets that readers unlock by paying in USDT on TRON, and a TRON wallet (wallet on testnet only) |
 
 ### Linked accounts
 
-In the desktop app and the browser dashboard you can show that a Boosty or Fansly account is yours. In **Edit profile**, under **Linked accounts**, add the platform and your username there. The editor shows a code of eight emoji made from your node, the platform and the username. Put the code anywhere in that account's name or bio and press **Check**. Each viewer's own node reads the account through the platform's public API and looks for the code, so nobody can claim an account they do not control. Confirmed accounts appear as badges next to your name; unconfirmed ones are not shown. The code does not mention Warpnet. It is tied to your node, so the same account needs a different code on testnet.
+In the desktop app and the browser dashboard you can show that a Boosty or Fansly account or a public Telegram channel is yours. In **Edit profile**, under **Linked accounts**, add the platform and your username there (for Telegram, the channel's name from its `t.me` link). The editor shows a code of eight emoji made from your node, the platform and the username. Put the code anywhere in that account's name or bio, or in the channel's name or description, and press **Check**. Each viewer's own node reads the account (Boosty and Fansly through their public API, Telegram from the channel's public page) and looks for the code, so nobody can claim an account they do not control. Confirmed accounts appear as badges next to your name; unconfirmed ones are not shown. The code does not mention Warpnet. It is tied to your node, so the same account needs a different code on testnet.
 
-Viewing a profile with a linked account makes your node contact Boosty or Fansly, which see your IP address.
+Only channels can be linked on Telegram: personal accounts, bots and groups have no public page to read.
+
+Viewing a profile with a linked account makes your node contact Boosty, Fansly or Telegram, which see your IP address.
 
 ### Photos and videos
 

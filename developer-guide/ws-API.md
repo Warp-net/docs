@@ -94,6 +94,7 @@ You do not sign anything: the Noise channel authenticates the client, and the br
 | Path | Needs login | Body | Response body |
 |---|---|---|---|
 | `is-first-run` (no leading slash) | no | `{}` | `true` until the first login has created the node's database, then `false` |
+| `data-location` (no leading slash) | yes | `{}` | the database folder on the server, as a string; shown in **Settings → Where is my data?** |
 | `/private/post/login/0.0.0` | no | `LoginEvent`: `{"username": "<login>", "password": "..."}` | `LoginResponse` (`domain.AuthNodeInfo`): `user_id`, `token`, `psk`, `node_id`, `addresses`, `bootstrap_peers`, `network` |
 | `/private/post/logout/0.0.0` | yes | `{}` | `["logged_out"]` |
 | any other route | yes | the route's request type | the route's response |

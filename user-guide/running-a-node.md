@@ -13,7 +13,7 @@ The desktop app is a complete node, but it serves your account and your phones o
 |---|---|---|
 | Desktop app | Your account in a window. Left running on a computer that stays on, it serves your paired phones too | [warpnet.site/download](https://warpnet.site/download) or `sudo snap install warpnet --beta` ([Getting started](index.md)) |
 | [Remote node](#remote-node) | The same node without a window; you use it from a browser | Built from source (`Dockerfile.remote`) |
-| [Relay node](#relay-node) | A headless node with no account that helps other nodes connect | `relay_linux_amd64.tar.gz` from the [latest GitHub release](https://github.com/Warp-net/warpnet/releases/latest), or a Docker image |
+| [Relay node](#relay-node) | A headless node with no account that helps other nodes connect | `relay_linux_amd64.tar.gz` or `relay_linux_arm64.tar.gz` from the [latest GitHub release](https://github.com/Warp-net/warpnet/releases/latest), or a Docker image |
 | [Moderator node](#moderator-node) | A headless node with no account that judges reported content with a local model | `moderator_linux_amd64.tar.gz` or `moderator_linux_arm64.tar.gz` from the latest GitHub release, or `Dockerfile.moderator` |
 | [Echo node](#echo-node) | A test bot with an in-memory account | Built from source |
 
@@ -107,7 +107,7 @@ The built-in list for `warpnet` and `testnet` points to three relay nodes run by
 
 | Source | Notes |
 |---|---|
-| `relay_linux_amd64.tar.gz` from the [latest release](https://github.com/Warp-net/warpnet/releases/latest) | Static Linux x86-64 binary named `relay`. Check it against `relay_linux_amd64_checksums.txt` and its `.sig` (see [Verify the download](index.md#verify-the-download)) |
+| `relay_linux_amd64.tar.gz` or `relay_linux_arm64.tar.gz` from the [latest release](https://github.com/Warp-net/warpnet/releases/latest) | Static Linux x86-64 or ARM64 binary named `relay`. Check it against the matching `_checksums.txt` and its `.sig` (see [Verify the download](index.md#verify-the-download)) |
 | `ghcr.io/warp-net/warpnet-relay:latest` | Built by CI from `Dockerfile.relay` (distroless) |
 | `Dockerfile.relay` or `go build ./cmd/node/relay` | Build it yourself; the relay does not build for Windows |
 
@@ -139,7 +139,7 @@ Give its address to member nodes as a full multiaddr, `/ip4/<public-ip>/tcp/<por
 
 Either way the list **replaces** the built-in bootstrap nodes instead of adding to them, so include every node you want. Paired phones receive the same list when they pair.
 
-`--node.print-psk` makes a relay print the network key at start. On Linux x86-64 a relay checks the latest GitHub release every hour and replaces itself with a newer signed release without asking; set `--node.self-update=false` to manage updates yourself.
+`--node.print-psk` makes a relay print the network key at start. On Linux x86-64 and ARM64 a relay checks the latest release on Codeberg and GitHub every hour and replaces itself with a newer signed release without asking; set `--node.self-update=false` to manage updates yourself.
 
 ## Moderator node
 
@@ -188,7 +188,7 @@ All settings are read in [`config/config.go`](https://github.com/Warp-net/warpne
 | `--node.bootstrap` | `NODE_BOOTSTRAP` | built-in list for `warpnet` and `testnet` | all | Comma-separated bootstrap multiaddrs. When set, replaces the built-in list. |
 | `--node.seed` | `NODE_SEED` | built from network, `--database.dir`, `--node.host.v4` and `--node.port` | relay | Seed of the relay's identity key. Desktop and remote nodes derive their key from login and password; the moderator uses a random key. |
 | `--node.print-psk` | `NODE_PRINT_PSK` | `false` | relay | Print the network key at start |
-| `--node.self-update` | `NODE_SELF_UPDATE` | `true` | desktop, relay, moderator | Replace the binary with the newest signed GitHub release. The desktop app (Linux x86-64 and ARM64, Windows x86-64) asks first and is not updated under Snap; the relay (Linux x86-64) and the moderator (Linux x86-64 and ARM64) install on their own. |
+| `--node.self-update` | `NODE_SELF_UPDATE` | `true` | desktop, relay, moderator | Replace the binary with the newest signed release (Codeberg or GitHub). The desktop app (Linux x86-64 and ARM64, Windows x86-64) asks first and is not updated under Snap; the relay and the moderator (Linux x86-64 and ARM64) install on their own. |
 | `--node.server.host` | `NODE_SERVER_HOST` | `0.0.0.0` | remote | Dashboard bind address. `127.0.0.1` serves this host only. |
 | `--node.server.port` | `NODE_SERVER_PORT` | `4999` | remote | Dashboard HTTP and WebSocket port |
 | `--logging.level` | `LOGGING_LEVEL` | `info` | all but echo | `debug`, `info`, `warn` or `error`. An unknown value falls back to `info` (`error` on the moderator). |

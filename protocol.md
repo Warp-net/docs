@@ -115,7 +115,7 @@ What the receiver does (`unwrap` in [`core/node/node.go`](https://github.com/War
 
 On member nodes, writes to other nodes (any non-`get` route) go through a persistent outbox ([`core/stream/outbox.go`](https://github.com/Warp-net/warpnet/blob/main/core/stream/outbox.go)). The write is stored before it is sent and removed once the peer answers with anything other than a rate-limit error. Queued writes are sent again when the node starts, when the peer connects again and every 5 minutes; a queued write expires after 30 days. A write identical to the last one queued for the same peer is stored once. A redelivered write goes out with a new `message_id`, so the receiver's idempotency cache does not recognise it as a repeat. Reads are never queued.
 
-When the peer confirms a reply, retweet, quote or chat message, on the first send or on a redelivery, the node reports it to itself on `/private/post/delivery/0.0.0` and the item's `status` turns from `pending` to `delivered`; an expired write turns it to `expired`. See [Delivery status](developer-guide/api.md#delivery-status).
+The outbox also keeps a delivery mark per forwarded object id, in the same transaction as the queue entry: `pending` when the write is queued, `delivered` when the peer confirms it, on the first send or on a redelivery, and `expired` when it expires. Clients read the marks with `/private/get/delivery/0.0.0`. See [Delivery status](developer-guide/api.md#delivery-status).
 
 ### Local calls use the same path
 
@@ -215,9 +215,9 @@ The idempotency cache holds up to 1024 entries. Error responses are never cached
 
 | Limit | Value | Applies to |
 |---|---|---|
-| Request size | 50 MiB | `/private/post/image`, `/private/post/video`, `/private/post/import/twitter/tweet`, `/private/get/sponsored/buyer` |
+| Request size | 50 MiB | `/private/post/image`, `/private/post/video`, `/private/post/chat/image`, `/private/post/chat/video`, `/private/post/import/twitter/tweet`, `/private/get/sponsored/buyer` |
 | Request size | 1 MiB | every other route |
-| Response size | 50 MiB | `/public/get/image`, `/public/get/video`, `/public/get/sponsored/image`, `/public/get/sponsored/video` |
+| Response size | 50 MiB | `/public/get/image`, `/public/get/video`, `/public/get/chat/image`, `/public/get/chat/video`, `/public/get/sponsored/image`, `/public/get/sponsored/video` |
 | Response size | 8 MiB | other `get` routes |
 | Response size | 1 MiB | every other route |
 | Open stream (dial + negotiate) | 10 s | sender |

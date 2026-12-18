@@ -61,7 +61,7 @@ Yes, through a bridge gateway, a Warpnet node run by the project. Through it you
 
 ### Where do I download Warpnet?
 
-From [warpnet.site/download](https://warpnet.site/download): Windows, Linux (x86-64 and ARM64), macOS and the Android APK. The links there point to the latest [GitHub release](https://github.com/Warp-net/warpnet/releases/latest). On Linux you can also run `sudo snap install warpnet --beta`. Phone apps are on F-Droid and the App Store. See [Getting started](user-guide/index.md).
+From [warpnet.site/download](https://warpnet.site/download): Windows, Linux (x86-64 and ARM64), macOS and the Android APK. The links there point to the latest [GitHub release](https://github.com/Warp-net/warpnet/releases/latest); the same files are mirrored to [Codeberg](https://codeberg.org/Warpnet/warpnet/releases). On Linux you can also run `sudo snap install warpnet --beta`. Phone apps are on F-Droid and the App Store. See [Getting started](user-guide/index.md).
 
 ### Do I need a server?
 
@@ -146,12 +146,12 @@ There is no analytics, telemetry or metrics exporter in the code. Things your no
 | What | When | How to avoid it |
 |---|---|---|
 | Bootstrap nodes (by default three, run by the project) | At start, to join the network | Put your own nodes in **Settings → Network → Bootstrap peers** or `--node.bootstrap` |
-| The latest release on GitHub, with the app version as user agent | Every hour, desktop app outside Snap | `--node.self-update=false` |
+| The latest release on Codeberg and on GitHub, with the app version as user agent | Every hour, desktop app outside Snap | `--node.self-update=false` |
 | The bridge gateway (a Warpnet node) | When your node looks up bridged accounts, for example in **Who to follow** or search | Set another gateway in **Settings → Bridge gateway** |
 | Your SMTP server | Only if you turn on e-mail notifications | Leave it off |
 | A TRON API endpoint | Only when the wallet or sponsored tweets are used | Do not use them |
 | YouTube | Only when you press play on an embedded video | Do not press play |
-| Boosty or Fansly | When you open a profile with a linked account of that platform, to confirm the account | Do not open such profiles |
+| Boosty, Fansly or Telegram | When you open a profile with a linked account of that platform, to confirm the account | Do not open such profiles |
 
 Nodes do rate each other's behaviour on the network (bad signatures, malformed or oversized messages and similar) and share those signed observations. That is about nodes, not about what people read or post. See [Node rating](rating.md).
 

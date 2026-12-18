@@ -15,7 +15,7 @@ description: Маршруты, которые обслуживают узлы Wa
 - **Ответ**: то, что возвращает обработчик. `Accepted` — это буквально `{"code":0,"message":"Accepted"}`. Любой маршрут может также ответить объектом ошибки `{"code":..., "message":...}`; см. [Ошибки](stream-API.md#errors).
 - Запросы с пагинацией принимают необязательные `cursor` и `limit`. Ответы возвращают следующий `cursor`, а значение `end` означает, что страниц больше нет.
 
-Обработчики member-узла находятся в [`core/handler`](https://github.com/Warp-net/warpnet/tree/main/core/handler) и регистрируются в [`cmd/node/member/node/member-node.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/member/node/member-node.go). Страница описывает 125 маршрутов: 119 обслуживает member-узел через libp2p, четыре обрабатывают desktop-приложение или мост удаленного узла еще до того, как запрос попадает в libp2p, один обслуживают relay-узлы и один — узлы-модераторы. Последние шесть перечислены в разделе [Маршруты вне member-узла](#routes-outside-the-member-node).
+Обработчики member-узла находятся в [`core/handler`](https://github.com/Warp-net/warpnet/tree/main/core/handler) и регистрируются в [`cmd/node/member/node/member-node.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/member/node/member-node.go). Страница описывает 132 маршрута: 126 обслуживает member-узел через libp2p, четыре обрабатывают desktop-приложение или мост удаленного узла еще до того, как запрос попадает в libp2p, один обслуживают relay-узлы и один — узлы-модераторы. Последние шесть перечислены в разделе [Маршруты вне member-узла](#routes-outside-the-member-node).
 
 ## Узел и устройства {#node-and-devices}
 
@@ -27,13 +27,14 @@ description: Маршруты, которые обслуживают узлы Wa
 | `/public/get/info` | public | Тип узла, владелец, версия, адреса, достижимость, состояние relay, обслуживаемые протоколы и подключенные устройства. На member- и relay-узлах вызывающий также передается в [обнаружение пиров](../discovery.md#inbound-info-requests). Обслуживается узлами всех типов | нет | `warpnet.NodeInfo` |
 | `/private/get/admin/stats` | private | Метрики узла для панели управления: трафик, пиры онлайн и сохраненные, статистика базы данных, памяти и CPU | нет | `warpnet.NodeMetrics` |
 | `/private/get/admin/rating` | private | [Рейтинг](../rating.md) этого узла в том виде, в каком его записывают другие узлы | нет | `GetRatingResponse` (`domain.NodeRating`) |
+| `/public/get/admin/rating` | public | Публичный взгляд этого узла на пир `node_id`: медиана того, что записали наблюдатели пира, а не оценка, по которой действует сам узел. Пустой `node_id` дает собственный рейтинг узла, как выше | `GetRatingEvent` | `GetRatingResponse` (`domain.NodeRating`) |
 
 ## Посты и лента {#tweets-and-timeline}
 
 | Маршрут | Доступ | Назначение | Запрос | Ответ |
 |---|---|---|---|---|
 | `/private/get/timeline` | private | Домашняя лента из локального хранилища | `GetTimelineEvent` | `TweetsResponse` |
-| `/private/post/tweet` | private | Опубликовать пост от имени владельца: сохранить его, добавить в ленту и опубликовать в gossip-топике владельца `user-update-<userId>`. Пост с `parent_id` — это ответ: он сохраняется локально со `status: pending`, узел отвечает на вызов, а ответ в фоне отправляется на узел автора родительского поста через `/public/post/reply` (см. [Статус доставки](#delivery-status)). Платный пост здесь отклоняется | `NewTweetEvent` (`domain.Tweet`) | `domain.Tweet` |
+| `/private/post/tweet` | private | Опубликовать пост от имени владельца: сохранить его, добавить в ленту и опубликовать в gossip-топике владельца `user-update-<userId>`. Пост с `parent_id` — это ответ: он сохраняется локально, узел отвечает на вызов, а ответ в фоне отправляется на узел автора родительского поста через `/public/post/reply` (см. [Статус доставки](#delivery-status)). Платный пост здесь отклоняется | `NewTweetEvent` (`domain.Tweet`) | `domain.Tweet` |
 | `/private/post/tweet/edit` | private | Изменить текст одного из постов или ответов владельца; спонсорский пост изменить нельзя. Предыдущий текст сохраняется как запись о правке, существующие ретвиты поста отменяются, а правка ответа уходит на узел автора родительского поста через `/public/post/reply/edit` | `EditTweetEvent` | `EditTweetResponse` (`domain.Tweet`) |
 | `/private/delete/tweet` | private | Удалить пост из локального хранилища. Для собственного поста владельца подписчики получают удаление через gossip-топик. С `parent_id` или `root_id` удаляется ответ (собственный ответ владельца или любой ответ в треде владельца); удаление собственного ответа пересылается на узел автора родительского поста через `/public/delete/reply` | `DeleteTweetEvent` | `Accepted` |
 | `/private/post/import/twitter/tweet` | private | Импортировать один исходный пост из архива X. Клиент распаковывает архив и отправляет посты по одному; фотографии проходят тот же конвейер, что и при загрузке | `ImportTweetEvent` | `ImportTwitterArchiveResponse` |
@@ -46,18 +47,18 @@ description: Маршруты, которые обслуживают узлы Wa
 | `/public/post/reply` | public | Ответ в треде, который хранится на этом узле, присланный узлом отвечающего. Ответ сохраняется, владелец получает уведомление | `NewTweetEvent` | `domain.Tweet` |
 | `/public/post/reply/edit` | public | Правка автора ответа; применяется к копии, которую хранит этот узел | `EditTweetEvent` | `Accepted` |
 | `/public/delete/reply` | public | Удаление от автора ответа; применяется к копии, которую хранит этот узел | `DeleteTweetEvent` | `Accepted` |
-| `/public/post/retweet` | public | Ретвит или цитата поста; сохраняется локально со `status: pending`, узел сразу отвечает и в фоне пересылает его на узел автора, который уведомляет автора | `NewRetweetEvent` (`domain.Tweet`) | `domain.Tweet` |
+| `/public/post/retweet` | public | Ретвит или цитата поста; сохраняется локально, узел сразу отвечает и в фоне пересылает его на узел автора, который уведомляет автора. Если [шлюз-мост](../bridge.md) присылает буст, в котором указан только исходный пост, текст и имя автора подставляются из локального хранилища | `NewRetweetEvent` (`domain.Tweet`) | `domain.Tweet` |
 | `/public/post/unretweet` | public | Отменить ретвит локально, затем в фоне на узле автора | `UnretweetEvent` | `Accepted` |
 | `/public/post/pin` | public | Закрепить пост в профиле его автора; это может сделать только собственный узел или устройство автора | `PinTweetEvent` | `domain.Tweet` |
 | `/public/post/unpin` | public | Открепить его | `PinTweetEvent` | `domain.Tweet` |
 
 ### Статус доставки {#delivery-status}
 
-У ответа, ретвита, цитаты или сообщения в чате, адресованных другому узлу, есть поле `status`: `pending`, пока узел адресата не подтвердит запись, затем `delivered`; `expired`, если [очередь исходящих](../protocol.md#outbox-for-offline-peers) отказалась от записи через 30 дней. Сообщение в чате, профиль получателя которого не удалось прочитать, получает в ответе `undelivered` и не отправляется. Статус узел выставляет сам через приватный маршрут, который клиенты не вызывают:
+Каждая запись, которую узел пересылает другому узлу, проходит через [очередь исходящих](../protocol.md#outbox-for-offline-peers), а та хранит отметку доставки для id каждого объекта: `pending` с момента постановки в очередь, `delivered`, когда узел адресата подтвердил запись, `expired`, когда очередь сдалась через 30 дней. У постов, ответов и сообщений нет поля статуса: клиент запрашивает отметки для того, что показывает. Desktop-приложение показывает их на собственных ответах, ретвитах и цитатах владельца и на сообщениях в чате и перепроверяет `pending` со все большей паузой, но не реже раза в минуту. Сообщение в чате, профиль получателя которого не удалось прочитать, получает в ответе `status: undelivered` и не отправляется.
 
 | Маршрут | Доступ | Назначение | Запрос | Ответ |
 |---|---|---|---|---|
-| `/private/post/delivery` | private | Собственный отчет узла о том, что пересланная запись дошла до адресата (`is_delivered: true`) или истекла. `path` — маршрут, на который ушла запись, `body` повторяет ее. Узел отправляет его сам себе через self-stream | `DeliveryEvent` | `Accepted` |
+| `/private/get/delivery` | private | Отметки доставки для не более чем 100 id объектов. Id без отметки (локальная запись или никогда не пересылавшаяся) в `statuses` не попадает | `GetDeliveryEvent` (`ids`) | `GetDeliveryResponse` (`statuses`: id → `pending`, `delivered` или `expired`) |
 
 ## Реакции, просмотры и опросы {#reactions-views-and-polls}
 
@@ -82,6 +83,9 @@ description: Маршруты, которые обслуживают узлы Wa
 | `/public/post/isfollower` | public | Подписан ли `user_id` на владельца этого узла | `GetIsFollowingEvent` | `IsFollowerResponse` |
 | `/public/get/followers` | public | Подписчики пользователя; запрашиваются с узла этого пользователя, если это не владелец | `GetFollowersEvent` | `FollowersResponse` |
 | `/public/get/followings` | public | На кого подписан пользователь, запрашивается так же; `is_mutual_only` оставляет в списке владельца только тех, кто подписан в ответ | `GetFollowingsEvent` | `FollowingsResponse` |
+| `/private/get/follow/requests` | private | Ожидающие запросы на подписку к `user_id` в виде ID подписчиков. Очередь предназначена для аккаунтов с `locked: true`; пока ни один обработчик не добавляет в нее запросы, поэтому список пуст | `GetFollowRequestsEvent` | `GetFollowRequestsResponse` |
+| `/private/post/follow/request/authorize` | private | Принять запрос: записать `follower_id` подписчиком `user_id` и удалить запрос | `FollowRequestActionEvent` | `Accepted` |
+| `/private/post/follow/request/reject` | private | Удалить запрос | `FollowRequestActionEvent` | `Accepted` |
 | `/private/get/trust` | private | Положение указанных пользователей (до 100) в [круге доверия](../trust-circle.md) владельца; ответ берется из памяти без сетевых запросов | `GetTrustEvent` | `GetTrustResponse` |
 
 ## Пользователи {#users}
@@ -93,8 +97,10 @@ description: Маршруты, которые обслуживают узлы Wa
 | `/public/get/users` | public | Пользователи, известные этому узлу. В фоне список обновляется с узла `user_id`, а если `user_id` — владелец, то со [шлюза мостов](../bridge.md) | `GetAllUsersEvent` | `UsersResponse` |
 | `/public/get/users/search` | public | Поиск по пользователям, известным этому узлу | `SearchUsersEvent` | `SearchUsersResponse` (`UsersResponse`) |
 | `/public/get/whotofollow` | public | Рекомендации, на кого подписаться: по странице на каждую сеть (`warpnet`, `mastodon`, `threads`, `nostr`) в `networks`, с постраничным переходом через `cursors`; поля верхнего уровня `users` и `cursor` повторяют страницу `warpnet` | `GetWhoToFollowEvent` | `WhoToFollowResponse` |
-| `/private/post/user` | private | Обновить профиль владельца, в том числе `linked_accounts` (Boosty и Fansly) |
-| `/private/get/user/linked` | private | Проверить один привязанный аккаунт пользователя. Возвращает код из 8 эмодзи, построенный из ID узла этого пользователя, платформы и имени пользователя, и признак, нашел ли этот узел код в имени или описании аккаунта через публичный API платформы. `platform` — `boosty` или `fansly`. Подтверждение кэшируется на 24 часа; неудача не кэшируется | `GetUserLinkedEvent` | `GetUserLinkedResponse` | `NewUserEvent` (`domain.User`) | `domain.User` |
+| `/private/post/user` | private | Обновить профиль владельца, в том числе `linked_accounts` (Boosty, Fansly и Telegram) | `NewUserEvent` (`domain.User`) | `domain.User` |
+| `/private/get/user/linked` | private | Проверить один привязанный аккаунт пользователя. Возвращает код из 8 эмодзи, построенный из ID узла этого пользователя, платформы и имени пользователя, и признак, нашел ли этот узел код в имени или описании аккаунта. `platform` — `boosty` или `fansly` (читаются через публичный API платформы) либо `telegram` (публичный канал, читается со страницы `t.me/s/<name>`; пользователи, боты и несуществующие имена не подходят). Подтверждение кэшируется на 24 часа; неудача не кэшируется | `GetUserLinkedEvent` | `GetUserLinkedResponse` |
+| `/private/post/subscribe/user` | private | Добавить `target_id` в список пользователей, на посты которых подписан владелец (колокольчик в профиле). Список хранится в `/SUBSCRIPTIONS`; уведомлений по нему узел пока не создает | `SubscribeUserEvent` (`self_id`, `target_id`) | `Accepted` |
+| `/private/post/unsubscribe/user` | private | Убрать пользователя из этого списка | `UnsubscribeUserEvent` | `Accepted` |
 
 ## Чаты {#chats}
 
@@ -103,7 +109,7 @@ description: Маршруты, которые обслуживают узлы Wa
 | Маршрут | Доступ | Назначение | Запрос | Ответ |
 |---|---|---|---|---|
 | `/public/post/chat` | public | Создать чат с другим пользователем локально. Ничего не отправляется: другой узел сохраняет чат вместе с первым сообщением. Чат, присланный узлом старой версии, подтверждается, но не сохраняется | `NewChatEvent` | `ChatCreatedResponse` (`domain.Chat`) |
-| `/public/post/message` | public | Отправить сообщение; оно сохраняется локально со `status: pending`, узел сразу отвечает и в фоне пересылает его на узел собеседника, который сохраняет чат, если он новый, и уведомляет собеседника | `NewMessageEvent` (`domain.ChatMessage`) | `NewMessageResponse` (`domain.ChatMessage`) |
+| `/public/post/message` | public | Отправить сообщение; оно сохраняется локально, узел сразу отвечает и в фоне пересылает его на узел собеседника, который сохраняет чат, если он новый, и уведомляет собеседника | `NewMessageEvent` (`domain.ChatMessage`) | `NewMessageResponse` (`domain.ChatMessage`) |
 | `/private/get/chat` | private | Один чат | `GetChatEvent` | `GetChatResponse` (`domain.Chat`) |
 | `/private/get/chats` | private | Чаты владельца | `GetAllChatsEvent` | `ChatsResponse` |
 | `/private/delete/chat` | private | Удалить чат локально | `DeleteChatEvent` | `Accepted` |
@@ -226,6 +232,7 @@ description: Маршруты, которые обслуживают узлы Wa
 | `/public/get/sponsored/image` | public | Изображение купленного спонсорского поста | `GetImageEvent` | `GetImageResponse` |
 | `/public/get/sponsored/video` | public | Видео купленного спонсорского поста | `GetVideoEvent` | `GetVideoResponse` |
 | `/private/get/sponsored/buyer` | private | Сопоставить утекший файл с проданными копиями, чтобы выяснить, от какого покупателя он ушел | `GetCopyBuyerEvent` | `CopyBuyerResponse` |
+| `/private/get/sponsored/orders` | private | Заказы, которые владелец сделал как покупатель. Мобильные приложения вызывают его после сопряжения и запрещают скриншоты, как только хоть один заказ оплачен (см. [Мобильные приложения](../user-guide/mobile.md)) | нет | `SponsoredOrdersResponse` (`[]domain.Order`) |
 
 ## Маршруты вне member-узла {#routes-outside-the-member-node}
 
