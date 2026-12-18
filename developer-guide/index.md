@@ -289,9 +289,9 @@ Selected `core/` packages:
 | `core/stream` | route type, request framing, loopback streams, stream pool, outbox |
 | `core/handler` | one file per feature; the unit you usually add |
 | `core/middleware` | logging, rate limiting, signature auth, idempotency |
-| `core/discovery`, `core/dht`, `core/mdns` | peer discovery |
+| `core/discovery`, `core/dht`, `core/mdns` | peer discovery; `core/dht` hides the Kademlia DHT (`internal`) and the BitTorrent Mainline DHT (`external`) behind one facade |
 | `core/pubsub` | GossipSub topics |
-| `core/relay`, `core/holepunch` | circuit relay v2 service and reservation refusals, hole-punching tracer |
+| `core/relay`, `core/holepunch` | circuit relay v2 service and reservation refusals; DCUtR tracer and the hole puncher fed by the Mainline DHT |
 | `core/crdt` | replicated counters and rating store (see [Synchronization](../synchronization.md)) |
 | `core/rating`, `core/ratelimit` | node reputation, per-peer limits |
 | `core/trust` | trust circle |

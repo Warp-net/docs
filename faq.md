@@ -181,11 +181,11 @@ No. There is no mechanism to report, read or judge direct messages.
 
 ### How does the network work without central servers?
 
-A node starts by dialing the addresses in its bootstrap list (by default three relay nodes run by the project) and finds further peers through the DHT and gossip. Nodes on the same local network also find each other through mDNS. After that, nodes talk directly. When a node is behind NAT, it tries hole punching; until a direct connection works, its encrypted traffic goes through one of its bootstrap nodes acting as a relay. You can replace the bootstrap list with your own relays. See [Discovery](discovery.md) and [Running a node](user-guide/running-a-node.md#relay-node).
+A node starts by dialing the addresses in its bootstrap list (by default three relay nodes run by the project) and finds further peers through the DHT and gossip. Nodes on the same local network also find each other through mDNS. After that, nodes talk directly. When a node is behind NAT, it tries hole punching, and member nodes also meet each other through the public BitTorrent Mainline DHT to punch directly; until a direct connection works, its encrypted traffic goes through a relay. You can replace the bootstrap list with your own relays. See [Discovery](discovery.md) and [Running a node](user-guide/running-a-node.md#relay-node).
 
 ### What is the most useful thing I can run for the network?
 
-A relay node on a machine with a public IP address. It stores nothing, takes part in the DHT that nodes use to find each other, and forwards traffic for the nodes that list it as a bootstrap node. See [Running a node](user-guide/running-a-node.md#relay-node).
+A relay node on a machine with a public IP address. It stores nothing, takes part in the DHT that nodes use to find each other, and forwards traffic for nodes behind NAT that reserve a slot on it. See [Running a node](user-guide/running-a-node.md#relay-node).
 
 ### Can I build my own client or modify the node?
 

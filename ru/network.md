@@ -1,6 +1,6 @@
 ---
 title: Сеть и транспорт
-description: К чему подключаются узел Warpnet и мобильные приложения, какие слои оборачивают каждое соединение (TLS-камуфляж с постквантовым обменом ключами, публичный PSK, Noise, yamux), как достигаются узлы за NAT и кто что видит.
+description: К чему подключаются узел Warpnet и мобильные приложения, какие слои оборачивают каждое соединение (TLS-камуфляж с постквантовым обменом ключами, публичный PSK, Noise, yamux), как достигаются узлы за NAT — через relay, DCUtR и BitTorrent Mainline DHT — и кто что видит.
 ---
 
 # Сеть и транспорт {#network-and-transport}
@@ -16,11 +16,11 @@ description: К чему подключаются узел Warpnet и мобил
 | Узел-модератор | сервер | оценивает контент, на который поступили жалобы; см. [Модерация](moderation.md) |
 | Мобильное приложение | телефон на Android или iOS | клиент member-узла, с которым оно сопряжено; только устанавливает исходящие соединения |
 
-«Bootstrap-узел» — это не роль. Это любой адрес из списка bootstrap-узлов узла: первые пиры, к которым узел подключается, начальные узлы его DHT и единственные relay-узлы, на которых он резервирует слоты, если находится за NAT. Встроенный список ([`config/config.go`](https://github.com/Warp-net/warpnet/blob/main/config/config.go)) — это три relay-узла, которые проект держит на одном хосте, `207.154.221.44` (IPv4 и IPv6; TCP-порты с 4001 по 4003 в `warpnet`, 4011, 4022 и 4033 в `testnet`). Как выбирается и используется этот список: [Обнаружение](discovery.md#bootstrap-nodes). Как его заменить: [Как обойтись без хостов проекта](#keeping-the-projects-hosts-out-of-the-path).
+«Bootstrap-узел» — это не роль. Это любой адрес из списка bootstrap-узлов узла: первые пиры, к которым узел подключается, начальные узлы его DHT и первые relay-узлы, которые он пробует, если находится за NAT. Встроенный список ([`config/config.go`](https://github.com/Warp-net/warpnet/blob/main/config/config.go)) — это три relay-узла, которые проект держит на одном хосте, `207.154.221.44` (IPv4 и IPv6; TCP-порты с 4001 по 4003 в `warpnet`, 4011, 4022 и 4033 в `testnet`). Как выбирается и используется этот список: [Обнаружение](discovery.md#bootstrap-nodes). Как его заменить: [Как обойтись без хостов проекта](#keeping-the-projects-hosts-out-of-the-path).
 
 ## Стек соединения {#the-connection-stack}
 
-Все роли узлов и мобильные приложения используют один и тот же транспорт, [libp2p-camouflage-transport](https://github.com/Warp-net/libp2p-camouflage-transport/tree/v0.0.4) (v0.0.4), и одни и те же слои поверх него ([`core/warpnet/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/warpnet/options.go)):
+Все роли узлов и мобильные приложения используют один и тот же транспорт, [libp2p-camouflage-transport](https://github.com/Warp-net/libp2p-camouflage-transport/tree/v0.0.5) (v0.0.5), и одни и те же слои поверх него ([`core/warpnet/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/warpnet/options.go)):
 
 ```text
 application streams     Warpnet routes (/private/..., /public/...)
@@ -40,6 +40,7 @@ TCP — единственный транспорт; соединения чер
 
 - **Инициатор соединения.** Отправляет TLS ClientHello с отпечатком Chrome (uTLS `HelloChrome_Auto`), SNI `www.googleapis.com` и ALPN `h2` и `http/1.1`. В пределах первых 2048 байт соединения запись, которая содержит имя сервера, разрезается на две посередине имени.
 - **Принимающая сторона** (member, relay, модератор). Отвечает через `crypto/tls` из Go (TLS 1.2 или новее) и цепочку сертификатов, сгенерированную при запуске: конечный сертификат для `www.googleapis.com`, подписанный одноразовым CA с именем «Cloudflare Inc ECC CA-3». Этому CA никто не доверяет; он нужен только для того, чтобы рукопожатие выглядело правдоподобно. TLS-рукопожатие должно завершиться за 10 секунд. Одновременно идет не больше 64 рукопожатий; соединение, которое ждет свободного места дольше 30 секунд, закрывается.
+- **Звонят обе стороны.** При пробивке NAT оба пира звонят друг другу одновременно, их TCP SYN могут встретиться и образовать одно соединение, по которому обе стороны отправили ClientHello. Начиная с v0.0.5 ([`tls-camouflage.go`](https://github.com/Warp-net/libp2p-camouflage-transport/blob/v0.0.5/tls-camouflage.go)) инициатор, получивший ClientHello вместо ServerHello, сравнивает случайные значения (random) двух ClientHello: сторона с большим становится TLS-сервером и отвечающей стороной Noise, другая продолжает ждать ServerHello. Старые версии закрывали такое соединение с ошибкой `unexpected handshake message of type *tls.clientHelloMsg`.
 - **Без проверки сертификата.** Инициатор соединения не проверяет сертификат. Вместо этого пир аутентифицируется через Noise внутри туннеля.
 - **В Google и Cloudflare ничего не уходит.** TCP-соединение идет на IP-адрес пира. Поэтому монитор трафика вроде PCAPdroid показывает `www.googleapis.com` рядом с адресом вашего узла или relay-узла.
 
@@ -85,14 +86,15 @@ Noise (`Noise_XX_25519_ChaChaPoly_SHA256`, из go-libp2p) шифрует и а�
 | Прослушивание | TCP 4001 на всех интерфейсах IPv4 и IPv6. Сетевые настройки узла имеют приоритет над `--node.port`, `--node.host.v4` и `--node.host.v6` | [`cmd/node/member/node/member-node.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/member/node/member-node.go) |
 | Проброс портов | Запрашивает у роутера проброс через UPnP или NAT-PMP | `libp2p.NATPortMap` |
 | Достижимость | Выясняет через AutoNAT, доступен ли он извне, и отвечает на проверки AutoNAT для других | `libp2p.EnableAutoNATv2`, `EnableNATService` |
-| Relay-клиент | Если узел недоступен извне, резервирует слот на relay-узлах из своего списка bootstrap-узлов (circuit relay v2, AutoRelay со списком bootstrap-узлов в роли статических relay) и анонсирует через них адреса `/p2p-circuit` | `warpnet.EnableAutoRelayWithStaticRelays` |
+| Relay-клиент | Если узел недоступен извне, резервирует слот на relay-узле (circuit relay v2, AutoRelay) и анонсирует через него адреса `/p2p-circuit`. Кандидаты — список bootstrap-узлов и все пиры из peerstore, которые поддерживают протокол relay | [`core/node/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/node/options.go) |
 | Hole punching | Пытается перевести соединения через relay в прямые с помощью DCUtR, где это позволяют NAT, и пишет результат в лог | [`core/holepunch`](https://github.com/Warp-net/warpnet/tree/main/core/holepunch) |
+| Mainline DHT | Подключается к публичной DHT BitTorrent как пассивный клиент на случайном UDP-порту, публикует подписанную запись со своим публичным адресом и через нее находит другие узлы за NAT, чтобы соединиться с ними напрямую, без relay. См. [Mainline DHT](discovery.md#mainline-dht) | [`core/dht/external`](https://github.com/Warp-net/warpnet/tree/main/core/dht/external), [`core/holepunch/puncher.go`](https://github.com/Warp-net/warpnet/blob/main/core/holepunch/puncher.go) |
 | Пробивка NAT по радио | Экспериментально, только с платой Meshtastic: договаривается об одновременном открытии TCP с пиром, услышанным в сети LoRa | [Discovery](discovery.md#meshtastic-radio) |
-| Relay-сервис | Запускает сервис circuit relay v2 с лимитами, приведенными ниже. Другие узлы резервируют на нем слоты, только если он есть в их списке bootstrap-узлов | [`core/relay/relay.go`](https://github.com/Warp-net/warpnet/blob/main/core/relay/relay.go) |
-| Обнаружение | Kademlia DHT под `/warpnet` или `/testnet`, mDNS в локальной сети, анонсы через gossip | [Обнаружение](discovery.md) |
+| Relay-сервис | Запускает сервис circuit relay v2 с лимитами, приведенными ниже. Узел за NAT, который знает этот узел, может зарезервировать на нем слот | [`core/relay/relay.go`](https://github.com/Warp-net/warpnet/blob/main/core/relay/relay.go) |
+| Обнаружение | Kademlia DHT под `/warpnet` или `/testnet`, Mainline DHT, mDNS в локальной сети, анонсы через gossip | [Обнаружение](discovery.md) |
 | Контент | Обменивается публичным контентом через потоки и gossip | [Протокол](protocol.md) |
 
-Relay-узлы и узлы-модераторы используют те же AutoNAT, проброс портов, AutoRelay, hole punching и relay-сервис. Relay-узел при запуске объявляет себя публично доступным, поэтому обслуживает резервации, не дожидаясь AutoNAT.
+Relay-узлы и узлы-модераторы используют те же AutoNAT, проброс портов, AutoRelay, DCUtR и relay-сервис, но к Mainline DHT не подключаются. Relay-узел при запуске объявляет себя публично доступным, поэтому обслуживает резервации, не дожидаясь AutoNAT.
 
 ### Лимиты relay {#relay-limits}
 
@@ -148,6 +150,7 @@ Relay-узлы и узлы-модераторы используют те же A
 | Наблюдатель | Видит | Не видит |
 |---|---|---|
 | Ваш провайдер, Wi-Fi или мобильная сеть | IP-адреса и порты, время и объем трафика, TLS ClientHello для `www.googleapis.com` | peer ID, маршруты, содержимое |
+| Любой, кто читает BitTorrent Mainline DHT (только для member-узлов) | ваш публичный IPv4-адрес с TCP-портом, другие ваши публичные IPv4-адреса, публичный ключ узла (а значит, и его peer ID), тип вашего NAT, то, что вы запускаете узел Warpnet в определенной сети, и время публикации; узлы Mainline, через которые идут ваши запросы, видят также IP-адрес и UDP-порт вашего клиента Mainline | все остальное: в записях нет ни аккаунта, ни профиля, ни контента |
 | Bootstrap- или relay-узел (трафик DHT) | ваш IP-адрес, peer ID и публичный ключ, user agent мобильных приложений, ваши DHT-запросы | содержимое ваших потоков с другими узлами |
 | Relay-узел (сессия через relay) | оба IP-адреса и peer ID, время и объем трафика | содержимое: он пересылает шифротекст Noise |
 | Любой узел Warpnet | ваши адреса и до 10 пиров, к которым вы подключены (gossip-анонсы); информацию о вашем узле (`/public/get/info`: ID пользователя-владельца, версию, время запуска, адреса, доступность, peer ID сопряженных устройств); ваш публичный профиль и публичные посты; запросы, которые вы ему отправляете | ваши приватные данные и приватные маршруты |
@@ -163,7 +166,7 @@ Relay-узлы и узлы-модераторы используют те же A
 3. Запустите его также с `--node.bootstrap`. Иначе он возьмет встроенный список и подключится к relay-узлам проекта.
 4. Укажите адрес своего relay-узла в списке bootstrap-узлов своего member-узла: на экране **Settings** или через `--node.bootstrap`.
 
-После этого member-узел начинает DHT с вашего relay-узла, резервирует слоты relay только на нем и передает тот же список телефону при сопряжении. При этом он по-прежнему подключается к узлам, которые находит через DHT, gossip или mDNS, — в том числе к relay-узлам проекта, если их анонсирует какой-нибудь узел, с которым он общается.
+После этого member-узел начинает DHT с вашего relay-узла, первым пробует его для слотов relay и передает тот же список телефону при сопряжении. При этом он по-прежнему подключается к узлам, которые находит через DHT, gossip, mDNS или Mainline DHT, — в том числе к relay-узлам проекта, если их анонсирует какой-нибудь узел, с которым он общается, — и может резервировать слоты relay на любом из них, если тот поддерживает протокол relay. Mainline DHT — это публичная сеть BitTorrent, а не сервис проекта.
 
 ## См. также {#see-also}
 

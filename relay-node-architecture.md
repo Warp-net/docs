@@ -19,8 +19,8 @@ The built-in bootstrap lists for mainnet and testnet name three relays run by th
 
 | Job | How |
 |---|---|
-| DHT | Runs the Kademlia DHT under the network's prefix (`/warpnet` or `/testnet`). Its reachability is forced to public, so the DHT's automatic mode serves it as a DHT server from the start. |
-| Circuit relay | Serves libp2p circuit relay v2, so a node behind NAT that lists the relay as a bootstrap node can hold a reservation on it and be reached through it. |
+| DHT | Runs the Kademlia DHT in server mode under the network's prefix (`/warpnet` or `/testnet`), like every node. It does not join the BitTorrent Mainline DHT. |
+| Circuit relay | Serves libp2p circuit relay v2, so a node behind NAT that knows the relay, from its bootstrap list or otherwise, can hold a reservation on it and be reached through it. |
 | Gossip | Takes part in GossipSub on the discovery, report, moderation-vote and rating topics. It handles discovery announcements and rating records itself; reports and votes it only passes on. Like every node, it announces its own addresses and those of up to ten connected peers on the discovery topic. |
 | Discovery | Connects to every peer it hears about from the DHT, gossip announcements and callers of `/public/get/info/0.0.0`, asks for its node information and sets its connection priority. It records the phones each member lists as paired and does not query them as nodes. It does not fetch user profiles. |
 | Rating | Rates peers from what it sees on the wire and keeps a replica of the network's rating records in memory. See [Rating](rating.md). |

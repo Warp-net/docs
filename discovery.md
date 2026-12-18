@@ -1,6 +1,6 @@
 ---
 title: Peer Discovery
-description: How a Warpnet node finds other nodes - the bootstrap list, the Kademlia DHT and rendezvous, gossip announcements, mDNS and inbound requests - and how it filters and ranks them.
+description: How a Warpnet node finds other nodes - the bootstrap list, the Kademlia DHT and rendezvous, the BitTorrent Mainline DHT, gossip announcements, mDNS and inbound requests - and how it filters and ranks them.
 ---
 
 # Peer Discovery
@@ -13,6 +13,7 @@ Warpnet has no directory server, so every node has to find its peers itself. Thi
 |---|---|---|---|
 | Bootstrap list | The first peers to dial and the starting point of the DHT | every role | [`config/config.go`](https://github.com/Warp-net/warpnet/blob/main/config/config.go) |
 | DHT | Peers added to the Kademlia routing table, and providers of the network's rendezvous key | every role; only members and relays pass them to discovery | [`core/dht/dht.go`](https://github.com/Warp-net/warpnet/blob/main/core/dht/dht.go) |
+| Mainline DHT | Nodes behind NAT met on a board in the BitTorrent Mainline DHT or knocking on this node, connected directly by a hole punch and then picked up by the DHT | members | [`core/dht/external`](https://github.com/Warp-net/warpnet/tree/main/core/dht/external) |
 | PubSub gossip | Peer announcements on `/warpnet/discovery/1.0.0` | every role publishes; members and relays use what they receive | [`core/pubsub/gossip.go`](https://github.com/Warp-net/warpnet/blob/main/core/pubsub/gossip.go) |
 | mDNS | Nodes on the same local network | members | [`core/mdns/mdns.go`](https://github.com/Warp-net/warpnet/blob/main/core/mdns/mdns.go) |
 | Meshtastic radio | Nodes heard on a LoRa mesh, connected directly by a hole punch agreed over the radio | members with a Meshtastic board | [`core/meshrelay/meshrelay.go`](https://github.com/Warp-net/warpnet/blob/main/core/meshrelay/meshrelay.go) |
@@ -43,14 +44,18 @@ What a node does with its bootstrap list:
 
 - Adds the addresses to its peerstore permanently and seeds the DHT with them, then bootstraps and refreshes the routing table.
 - Pings each bootstrap peer through the DHT. If an address answers with a different peer ID than configured, the node drops the configured ID from its routing table and peerstore and records the address under the actual ID.
-- Uses the list as static relays for AutoRelay: a node behind NAT reserves relay slots only on its bootstrap nodes. A node skips its own ID in the list.
+- Uses the list as static relays for AutoRelay: a node behind NAT tries its bootstrap nodes first, and also every peer in its peerstore that offers the relay protocol ([`core/node/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/node/options.go)). A node skips its own ID in the list.
 - On a member node: gives them the highest connection priority at start (see [Peer prioritisation](#peer-prioritisation)) and hands the same list to a phone during pairing.
 
 The project's bootstrap nodes run the relay binary. A relay answers `/public/get/info/0.0.0` with type `relay` and carries no user profile, so discovery never syncs a user from it.
 
 ## DHT and rendezvous
 
-Every role runs the Kademlia DHT (go-libp2p-kad-dht) in automatic client/server mode under a network-specific protocol prefix, `/warpnet` or `/testnet`. Nodes of the other network cannot share a routing table with it.
+Every node role runs the Kademlia DHT (go-libp2p-kad-dht) in server mode under a network-specific protocol prefix, `/warpnet` or `/testnet` ([`core/dht/internal`](https://github.com/Warp-net/warpnet/tree/main/core/dht/internal)); the mobile apps run it as a client. Nodes of the other network cannot share a routing table with it.
+
+- Only directly connected peers enter the routing table and are asked in lookups. A peer reached only through a relay stays out, so a lookup never sends the node into a relayed dial.
+- Peers in the routing table are protected from connection trimming. A peer leaves the table when its last direct connection closes.
+- Besides the bootstrap list, the DHT bootstraps from every directly connected peer, so a node that lost its bootstrap nodes can still refresh its table.
 
 | Setting | Value |
 |---|---|
@@ -65,6 +70,33 @@ Two things feed discovery from the DHT on members and relays:
 - **Rendezvous.** Once the DHT has bootstrapped, a node advertises itself as a provider of the namespace `warpnet/rendezvous/<network>` (for example `warpnet/rendezvous/warpnet`) and looks up other providers of the same namespace: right away and then every 10 minutes, up to 50 peers per lookup. It skips itself, peers without addresses, peers it is already connected to and peers its rating excludes, stores the found addresses for 8 hours and hands each peer to discovery. Advertising needs at least one peer in the routing table. A failed attempt is retried after 30 seconds; a successful one is renewed every 3 hours.
 
 Member nodes keep the DHT's records and their peerstore in their local database, so known peers survive a restart. Relay and moderator nodes keep them in memory.
+
+To find the addresses of a peer by its ID, a node uses what it has if it is already directly connected to the peer; otherwise it asks the Kademlia DHT and, on a member node, then the [Mainline DHT](#mainline-dht).
+
+## Mainline DHT
+
+Two member nodes behind NAT usually cannot dial each other, and without help they talk through a relay. To connect them directly, member nodes also use the BitTorrent Mainline DHT, the public DHT that BitTorrent clients use ([`core/dht/external`](https://github.com/Warp-net/warpnet/tree/main/core/dht/external)). Relays, moderators and the mobile apps do not join it.
+
+The Kademlia DHT and the Mainline DHT sit behind one facade ([`core/dht/dht.go`](https://github.com/Warp-net/warpnet/blob/main/core/dht/dht.go)). The Mainline side knows nothing about libp2p: it stores Ed25519 keys and address strings, and the facade turns them into peers.
+
+What the node keeps in the Mainline DHT:
+
+- **Joining.** The node listens on a random UDP port, IPv4 only, as a passive client: it sends queries but does not answer other nodes' queries or store their data. It bootstraps from the public BitTorrent routers built into the [anacrolix/dht](https://github.com/anacrolix/dht) library, such as `router.bittorrent.com`, and keeps its Mainline routing table in the database, so the next start is faster. If no Mainline node answers, it tries again every minute.
+- **NAT type.** The node pings up to 8 Mainline nodes and reads the address they saw it from; at least two must report the same IP. If they all report the node's own UDP port, the NAT is `preserved`, or `public` when that IP is on a local interface; if they agree on another port, it is `remapped`; if the ports differ, it is `symmetric`. This is measured on UDP and assumed to hold for TCP.
+- **Address record.** Every 30 minutes the node publishes a signed record as a BEP 44 mutable item under its own Ed25519 key: its public IPv4 address with its TCP port, its other public IPv4 addresses (no relay addresses), its NAT type and the time. A record older than 2 hours is rejected.
+- **Board.** The same record goes onto a board of 32 slots per hour. The board's key is derived from the network name, so every node of the network can read and write it; each record on it is signed with its node's own key and checked on read. A slot holds the merged list of the records written to it.
+- **Mailbox.** To ask a peer to punch, a node writes its own record into the peer's mailbox, 4 slots derived from the peer's key. A knock is valid for 90 seconds. Each node reads its mailbox every 20 seconds. A node knocks on the same peer at most once in 10 minutes.
+
+How the facade uses it:
+
+1. **Board.** Every 5 minutes while the node has fewer than 10 direct peers, and every 30 minutes after that, it reads the board of the current hour. For each node there it is not directly connected to, it knocks and hands the node to the hole puncher.
+2. **Knocks.** Every node found in the mailbox goes to the hole puncher, so both sides dial each other at about the same time.
+3. **Lookup by ID.** When Kademlia does not find a peer, the facade looks up the peer's address record. A public peer's addresses go back to the caller. A peer behind NAT is knocked and handed to the hole puncher instead, and the caller gets "not found": a dial of its own would only wait behind the punch.
+4. **Filters.** It skips itself, peers its rating keeps out of the DHT, and pairs in which both sides are behind symmetric NAT.
+
+The hole puncher ([`core/holepunch/puncher.go`](https://github.com/Warp-net/warpnet/blob/main/core/holepunch/puncher.go)) knows nothing about where peers come from. It takes a peer's addresses, drops relay addresses and, for 90 seconds, dials the peer directly every 2 seconds until a direct connection exists. Since the other side dials too, the TCP SYNs often cross; the transport settles that case itself (see [Network](network.md#tls-camouflage)). After identify the punched peer enters the Kademlia routing table, which hands it to discovery like any other DHT peer.
+
+In the NAT lab ([`tests/natlab`](https://github.com/Warp-net/warpnet/tree/main/tests/natlab)), pairs of cone and restricted NATs, and cone against symmetric, connect in about 17.5 seconds. Restricted against symmetric and symmetric against symmetric do not connect. On the live Mainline DHT, reading the board takes up to two minutes, so two new nodes behind NAT find each other a few minutes after they start.
 
 ## PubSub gossip
 

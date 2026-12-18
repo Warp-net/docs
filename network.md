@@ -1,6 +1,6 @@
 ---
 title: Network and Transport
-description: What a Warpnet node and the mobile apps connect to, what is wrapped around every connection (TLS camouflage with post-quantum key exchange, public PSK, Noise, yamux), how nodes behind NAT are reached, and who can see what.
+description: What a Warpnet node and the mobile apps connect to, what is wrapped around every connection (TLS camouflage with post-quantum key exchange, public PSK, Noise, yamux), how nodes behind NAT are reached through relays, DCUtR and the BitTorrent Mainline DHT, and who can see what.
 ---
 
 # Network and Transport
@@ -16,11 +16,11 @@ This page describes the network side of Warpnet: which connections a node and th
 | Moderator | a server | judges reported content; see [Moderation](moderation.md) |
 | Mobile app | an Android or iOS phone | dial-only client of the member node it is paired with |
 
-"Bootstrap node" is not a role. It is any address in a node's bootstrap list: the first peers the node dials, the seed of its DHT, and the only relays it reserves slots on when it is behind NAT. The built-in list ([`config/config.go`](https://github.com/Warp-net/warpnet/blob/main/config/config.go)) is three relay nodes run by the project on one host, `207.154.221.44` (IPv4 and IPv6; TCP 4001 to 4003 on `warpnet`, 4011, 4022 and 4033 on `testnet`). How the list is chosen and used: [Discovery](discovery.md#bootstrap-nodes). How to replace it: [Keeping the project's hosts out of the path](#keeping-the-projects-hosts-out-of-the-path).
+"Bootstrap node" is not a role. It is any address in a node's bootstrap list: the first peers the node dials, the seed of its DHT, and the first relays it tries when it is behind NAT. The built-in list ([`config/config.go`](https://github.com/Warp-net/warpnet/blob/main/config/config.go)) is three relay nodes run by the project on one host, `207.154.221.44` (IPv4 and IPv6; TCP 4001 to 4003 on `warpnet`, 4011, 4022 and 4033 on `testnet`). How the list is chosen and used: [Discovery](discovery.md#bootstrap-nodes). How to replace it: [Keeping the project's hosts out of the path](#keeping-the-projects-hosts-out-of-the-path).
 
 ## The connection stack
 
-All node roles and the mobile apps use the same transport, [libp2p-camouflage-transport](https://github.com/Warp-net/libp2p-camouflage-transport/tree/v0.0.4) (v0.0.4), and the same layers on top of it ([`core/warpnet/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/warpnet/options.go)):
+All node roles and the mobile apps use the same transport, [libp2p-camouflage-transport](https://github.com/Warp-net/libp2p-camouflage-transport/tree/v0.0.5) (v0.0.5), and the same layers on top of it ([`core/warpnet/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/warpnet/options.go)):
 
 ```text
 application streams     Warpnet routes (/private/..., /public/...)
@@ -40,6 +40,7 @@ Its job is to get through networks that block unknown protocols with deep packet
 
 - **Dialing side.** Sends a TLS ClientHello with a Chrome fingerprint (uTLS `HelloChrome_Auto`), SNI `www.googleapis.com` and ALPN `h2` and `http/1.1`. Within the first 2048 bytes of the connection, a write that contains the server name is split in two in the middle of the name.
 - **Listening side** (member, relay, moderator). Answers with Go's `crypto/tls` (TLS 1.2 or newer) and a certificate chain generated at start-up: a leaf for `www.googleapis.com` signed by a throwaway CA named "Cloudflare Inc ECC CA-3". Nobody trusts that CA; it only gives the handshake a realistic shape. The TLS handshake must finish within 10 seconds. At most 64 handshakes run at once; a connection that waits more than 30 seconds for a slot is dropped.
+- **Both sides dialing.** A hole punch makes both peers dial at once, and their TCP SYNs can cross and form one connection on which both sides sent a ClientHello. Since v0.0.5 ([`tls-camouflage.go`](https://github.com/Warp-net/libp2p-camouflage-transport/blob/v0.0.5/tls-camouflage.go)) a dialing side that receives a ClientHello instead of a ServerHello compares the two ClientHello randoms: the side with the larger one becomes the TLS server and the Noise responder, the other keeps waiting for the ServerHello. Older versions dropped such a connection with `unexpected handshake message of type *tls.clientHelloMsg`.
 - **No certificate check.** The dialing side does not verify the certificate. The peer is authenticated by Noise inside the tunnel instead.
 - **Nothing goes to Google or Cloudflare.** The TCP connection goes to the IP address of the peer. A traffic monitor such as PCAPdroid therefore shows `www.googleapis.com` next to the address of your node or of a relay.
 
@@ -85,14 +86,15 @@ Streams are multiplexed with yamux, with a 15-second keep-alive and a 30-second 
 | Listens | TCP 4001 on all IPv4 and IPv6 interfaces. The node's network settings take precedence over `--node.port`, `--node.host.v4` and `--node.host.v6` | [`cmd/node/member/node/member-node.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/member/node/member-node.go) |
 | Port mapping | Asks your router for a mapping over UPnP or NAT-PMP | `libp2p.NATPortMap` |
 | Reachability | Learns through AutoNAT whether it is reachable from outside, and answers AutoNAT checks for others | `libp2p.EnableAutoNATv2`, `EnableNATService` |
-| Relay client | If not reachable, reserves a slot on the relays of its bootstrap list (circuit relay v2, AutoRelay with the bootstrap list as static relays) and advertises `/p2p-circuit` addresses through them | `warpnet.EnableAutoRelayWithStaticRelays` |
+| Relay client | If not reachable, reserves a slot on a relay (circuit relay v2, AutoRelay) and advertises `/p2p-circuit` addresses through it. Candidates are the bootstrap list plus every peer in the peerstore that offers the relay protocol | [`core/node/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/node/options.go) |
 | Hole punching | Tries to upgrade relayed connections to direct ones with DCUtR where the NATs allow it, and logs the outcome | [`core/holepunch`](https://github.com/Warp-net/warpnet/tree/main/core/holepunch) |
+| Mainline DHT | Joins the public BitTorrent DHT as a passive client on a random UDP port, publishes a signed record with its public address, and uses it to meet other nodes behind NAT and dial them directly, without a relay. See [Mainline DHT](discovery.md#mainline-dht) | [`core/dht/external`](https://github.com/Warp-net/warpnet/tree/main/core/dht/external), [`core/holepunch/puncher.go`](https://github.com/Warp-net/warpnet/blob/main/core/holepunch/puncher.go) |
 | Radio hole punching | Experimental, only with a Meshtastic board: agrees a simultaneous TCP open with a peer heard on a LoRa mesh | [Discovery](discovery.md#meshtastic-radio) |
-| Relay service | Runs a circuit relay v2 service with the limits below. Other nodes reserve slots on it only if it is in their bootstrap list | [`core/relay/relay.go`](https://github.com/Warp-net/warpnet/blob/main/core/relay/relay.go) |
-| Discovery | Kademlia DHT under `/warpnet` or `/testnet`, mDNS on the local network, gossip announcements | [Discovery](discovery.md) |
+| Relay service | Runs a circuit relay v2 service with the limits below. A node behind NAT that knows this node may reserve a slot on it | [`core/relay/relay.go`](https://github.com/Warp-net/warpnet/blob/main/core/relay/relay.go) |
+| Discovery | Kademlia DHT under `/warpnet` or `/testnet`, the Mainline DHT, mDNS on the local network, gossip announcements | [Discovery](discovery.md) |
 | Content | Exchanges public content over streams and gossip | [Protocol](protocol.md) |
 
-Relay and moderator nodes use the same AutoNAT, port mapping, AutoRelay, hole punching and relay service. A relay node declares itself publicly reachable at start, so it serves relay reservations without waiting for AutoNAT.
+Relay and moderator nodes use the same AutoNAT, port mapping, AutoRelay, DCUtR and relay service, but do not join the Mainline DHT. A relay node declares itself publicly reachable at start, so it serves relay reservations without waiting for AutoNAT.
 
 ### Relay limits
 
@@ -148,6 +150,7 @@ The Android and iOS apps run the same dial-only libp2p host ([`warpdroid/node/no
 | Observer | Sees | Does not see |
 |---|---|---|
 | Your ISP, Wi-Fi or mobile network | IP addresses and ports, timing and volume, a TLS ClientHello for `www.googleapis.com` | peer IDs, routes, content |
+| Anyone reading the BitTorrent Mainline DHT (member nodes only) | your public IPv4 address with your TCP port, your other public IPv4 addresses, your node's public key (and so its peer ID), your NAT type, that you run a Warpnet node on a given network, and when you published; the Mainline nodes your queries go through also see the IP address and UDP port of your Mainline client | everything else: the records carry no account, profile or content |
 | Bootstrap or relay node (DHT traffic) | your IP address, peer ID and public key, the user agent of the mobile apps, your DHT queries | the content of your streams with other nodes |
 | Relay node (relayed session) | both IP addresses and peer IDs, timing and volume | content: it forwards Noise ciphertext |
 | Any Warpnet node | your addresses and up to 10 peers you are connected to (gossip announcements); your node info (`/public/get/info`: owner user ID, version, start time, addresses, reachability, peer IDs of paired devices); your public profile and public posts; the requests you send it | your private data and private routes |
@@ -163,7 +166,7 @@ Public content is public by design: anything a public route returns can be fetch
 3. Start it with `--node.bootstrap` as well. Otherwise it uses the built-in list and connects to the project's relays.
 4. Put your relay's address in your member node's bootstrap list: the Settings screen, or `--node.bootstrap`.
 
-Your member node then starts its DHT from your relay, reserves relay slots only there, and hands the same list to your phone at pairing. It still connects to nodes it discovers through the DHT, gossip or mDNS, which includes the project's relays if a node it talks to announces them.
+Your member node then starts its DHT from your relay, tries your relay first for relay slots, and hands the same list to your phone at pairing. It still connects to nodes it discovers through the DHT, gossip, mDNS or the Mainline DHT, which includes the project's relays if a node it talks to announces them, and it may reserve relay slots on any of them that offers the relay protocol. The Mainline DHT is the public BitTorrent network, not a service of the project.
 
 ## See also
 

@@ -47,8 +47,8 @@ The desktop flavour starts like this. Remote and echo skip the Wails parts but g
 - loads rate-limit, network and wallet settings from the database;
 - creates the notifier (in-app store and email), the user repository, the discovery service and mDNS;
 - collects the users the owner follows (except bridged ones) so gossip subscribes to their topics from the start;
-- creates the GossipSub service, the DHT and the wallet client;
-- assembles the libp2p options: identity, a peerstore persisted in the database, the PSK, TCP listeners on IPv4 and IPv6, DHT routing, AutoRelay limited to the bootstrap peers, a connection gater for blocklisted peers, and the options shared by every node type ([`core/warpnet/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/warpnet/options.go)).
+- creates the GossipSub service, the hole puncher, the DHT (Kademlia plus the Mainline DHT, which hands the nodes it meets to the hole puncher) and the wallet client;
+- assembles the libp2p options: identity, a peerstore persisted in the database, the PSK, TCP listeners on IPv4 and IPv6, DHT routing, AutoRelay over the bootstrap peers and the relay-capable peers in the peerstore, a connection gater for blocklisted peers, and the options shared by every node type ([`core/warpnet/options.go`](https://github.com/Warp-net/warpnet/blob/main/core/warpnet/options.go)).
 
 ### Start
 
@@ -56,7 +56,7 @@ The desktop flavour starts like this. Remote and echo skip the Wails parts but g
 
 1. Create the libp2p host ([`core/node/node.go`](https://github.com/Warp-net/warpnet/blob/main/core/node/node.go)) with a resource manager, a connection manager, yamux, hole punching and a circuit relay v2 service.
 2. Attach the outbox for undelivered writes.
-3. Start discovery, then GossipSub (discovery must run first because the gossip listener feeds it), then mDNS.
+3. Start discovery, then GossipSub (discovery must run first because the gossip listener feeds it), then mDNS, the Meshtastic radio and the hole puncher.
 4. Start the CRDT stores for post statistics and node ratings, then the rating engine.
 5. Install the stream middleware and connect the rating engine to the events of the host, the middleware, discovery and the node itself.
 6. Start the trust circle.
@@ -120,7 +120,7 @@ Messages on the topics of followed users have no handler of their own: they are 
 | Handlers | [`core/handler`](https://github.com/Warp-net/warpnet/tree/main/core/handler) | one handler per route |
 | Repositories | [`database`](https://github.com/Warp-net/warpnet/tree/main/database) | storage over BadgerDB, one repository per feature |
 | Gossip | [`core/pubsub`](https://github.com/Warp-net/warpnet/tree/main/core/pubsub), [`cmd/node/member/pubsub`](https://github.com/Warp-net/warpnet/tree/main/cmd/node/member/pubsub) | GossipSub topics, follower updates, reports |
-| Discovery | [`core/discovery`](https://github.com/Warp-net/warpnet/tree/main/core/discovery), [`core/dht`](https://github.com/Warp-net/warpnet/tree/main/core/dht), [`core/mdns`](https://github.com/Warp-net/warpnet/tree/main/core/mdns) | finding peers and learning who runs them |
+| Discovery | [`core/discovery`](https://github.com/Warp-net/warpnet/tree/main/core/discovery), [`core/dht`](https://github.com/Warp-net/warpnet/tree/main/core/dht), [`core/mdns`](https://github.com/Warp-net/warpnet/tree/main/core/mdns), [`core/holepunch`](https://github.com/Warp-net/warpnet/tree/main/core/holepunch) | finding peers, punching through NAT and learning who runs them |
 | CRDT stores | [`core/crdt`](https://github.com/Warp-net/warpnet/tree/main/core/crdt) | replicated post statistics and node ratings |
 | Rating | [`core/rating`](https://github.com/Warp-net/warpnet/tree/main/core/rating) | rates peers from observed behaviour |
 | Trust circle | [`core/trust`](https://github.com/Warp-net/warpnet/tree/develop/core/trust) | users the owner trusts, from the follow graph |
@@ -164,7 +164,7 @@ GossipSub scores peers by their rating: a peer rated low enough is no longer rea
 
 ### Discovery
 
-Discovery takes candidate peers from the DHT, gossip announcements, mDNS and the peers that call `/public/get/info/0.0.0`; announcements are rate-limited per IP address. For each candidate it connects, asks for the node information, and sets a connection priority from the peer's reachability. For a member peer it also fetches the user profile and stores it, which is how users appear in search and in "who to follow". Relays, moderators and the bridge gateway are connected but not added as users. Blocklisted peers are skipped. See [Discovery](discovery.md).
+Discovery takes candidate peers from the DHT (including nodes punched to through the Mainline DHT), gossip announcements, mDNS and the peers that call `/public/get/info/0.0.0`; announcements are rate-limited per IP address. For each candidate it connects, asks for the node information, and sets a connection priority from the peer's reachability. For a member peer it also fetches the user profile and stores it, which is how users appear in search and in "who to follow". Relays, moderators and the bridge gateway are connected but not added as users. Blocklisted peers are skipped. See [Discovery](discovery.md).
 
 ### Database
 
