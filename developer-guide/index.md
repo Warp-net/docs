@@ -411,6 +411,8 @@ All workflows live in [`.github/workflows`](https://github.com/Warp-net/warpnet/
 | `build.yaml` (Build Mainnet) | push to `main`, manual | builds and pushes the relay image `ghcr.io/warp-net/warpnet-relay` |
 | `build-deploy-testnet.yaml` | manual | builds relay, moderator, echo and remote images and deploys the testnet host |
 | `release.yaml` | manual, with a tag | release artifacts (below) |
+| `release-warpdroid.yaml` | called by `release.yaml`, manual | builds the signed APK at the tag and attaches it to the release |
+| `mirror-codeberg.yaml` | called by `release.yaml`, manual with a tag (to backfill) | mirrors every asset of the release to Codeberg |
 | `release-warpfone.yaml` | manual, with a tag | iOS build to TestFlight |
 | `snap.yml` | push to the `snap` branch, manual | builds the Snap and uploads it to the Snap Store (`snapcraft upload --release beta`) |
 
@@ -422,13 +424,14 @@ The `version` file is the single source of truth. It is embedded into the binary
 2. **Tag.** The maintainer creates and pushes the tag `v<version>`.
 3. **Release workflow.** Run **Release** with that tag. It does not bump versions, commit or tag. It builds:
    - the member binary for Linux amd64 and arm64, macOS (universal) and Windows amd64;
-   - the relay and the moderator for Linux amd64;
+   - the relay and the moderator for Linux amd64 and arm64;
    - the signed Android APK;
-   - a SHA-256 checksum file per artifact, then signs every checksum file with the release Ed25519 key (`*.sig`).
+   - a SHA-256 checksum file per artifact, then signs every checksum file with the release Ed25519 key (`*.sig`);
+   - finally `mirror-codeberg.yaml` copies every asset of the GitHub release to the Codeberg release of the same tag (`codeberg.org/Warpnet/warpnet`) and checks each stored size against the GitHub file. The tag must already exist on Codeberg: the maintainer pushes it there, CI never pushes tags.
 4. **iOS.** Run **Release / Warpfone** with the same tag when the release touches the iOS app; it uploads to TestFlight.
 5. **Snap.** Pushing to the `snap` branch runs the Snap workflow.
 
-Nodes with self-update enabled check the latest GitHub release every hour and verify the checksum file and its signature before replacing their binary (`core/selfupdate`). The release workflow does not sign or notarize the macOS build.
+Nodes with self-update enabled check the latest release on Codeberg and GitHub every hour and verify the checksum file and its signature before replacing their binary (`core/selfupdate`). The release workflow does not sign or notarize the macOS build.
 
 ## Contribution workflow
 

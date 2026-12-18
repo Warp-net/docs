@@ -45,10 +45,10 @@ Relay-узел — это узел без графического интерф�
 
 Что нужно:
 
-- машина с публичным IP-адресом и стабильным подключением; бинарный файл из релиза и Docker-образ предназначены для Linux x86-64, а на других платформах, кроме Windows, relay-узел можно собрать из исходников;
+- машина с публичным IP-адресом и стабильным подключением; бинарные файлы из релиза есть для Linux x86-64 и ARM64, Docker-образ — для Linux x86-64, а на других платформах, кроме Windows, relay-узел можно собрать из исходников;
 - открытый TCP-порт 4001 (или порт, выбранный через `--node.port`) для IPv4 и, если есть, для IPv6.
 
-**Из релиза.** Скачайте `relay_linux_amd64.tar.gz` из [последнего релиза](https://github.com/Warp-net/warpnet/releases/latest), сверьте его с `relay_linux_amd64_checksums.txt` и его `.sig` ([Проверка загрузки](user-guide/index.md#verify-the-download)), распакуйте и запустите:
+**Из релиза.** Скачайте `relay_linux_amd64.tar.gz` (или `relay_linux_arm64.tar.gz` для 64-битного ARM-сервера, например Raspberry Pi 4) из [последнего релиза](https://github.com/Warp-net/warpnet/releases/latest), сверьте его с соответствующим `_checksums.txt` и его `.sig` ([Проверка загрузки](user-guide/index.md#verify-the-download)), распакуйте и запустите:
 
 ```bash
 NODE_SEED="<a long random string>" ./relay
@@ -67,7 +67,7 @@ docker run -d --name warpnet-relay --network host --restart unless-stopped \
 > **Примечание:** peer ID relay-узла выводится из `--node.seed`. Без него seed вычисляется из имени сети, каталога базы данных, адреса привязки и порта, а их может воспроизвести кто угодно. Задайте длинный случайный `NODE_SEED` и сохраните его: так ваш relay-узел сохранит ту же идентичность между перезапусками, а никто другой не сможет вычислить его ключ.
 {: .note }
 
-По умолчанию relay-узел работает в mainnet (добавьте `--node.network testnet`, чтобы вместо этого помогать testnet), а на Linux x86-64 сам обновляется из подписанных релизов на GitHub, если не передать `--node.self-update=false`. При запуске он выводит свой peer ID и адреса; передайте member-узлам полный адрес, как описано в разделе [Ваш relay-узел как bootstrap-узел](user-guide/running-a-node.md#use-your-relay-as-a-bootstrap-node). Внутреннее устройство описано на странице [Архитектура relay-узла](relay-node-architecture.md).
+По умолчанию relay-узел работает в mainnet (добавьте `--node.network testnet`, чтобы вместо этого помогать testnet), а на Linux x86-64 и ARM64 сам обновляется из подписанных релизов (Codeberg или GitHub), если не передать `--node.self-update=false`. При запуске он выводит свой peer ID и адреса; передайте member-узлам полный адрес, как описано в разделе [Ваш relay-узел как bootstrap-узел](user-guide/running-a-node.md#use-your-relay-as-a-bootstrap-node). Внутреннее устройство описано на странице [Архитектура relay-узла](relay-node-architecture.md).
 
 ## Запуск узла-модератора {#run-a-moderator-node}
 

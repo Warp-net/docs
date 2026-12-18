@@ -45,10 +45,10 @@ A relay node is a headless node with no account. It keeps its state in memory an
 
 What you need:
 
-- a machine with a public IP address and a stable connection; the release binary and the Docker image are for Linux x86-64, and other platforms except Windows can build the relay from source;
+- a machine with a public IP address and a stable connection; release binaries exist for Linux x86-64 and ARM64, the Docker image for Linux x86-64, and other platforms except Windows can build the relay from source;
 - TCP port 4001 (or the port you choose with `--node.port`) open for IPv4 and, if you have it, IPv6.
 
-**From a release.** Download `relay_linux_amd64.tar.gz` from the [latest release](https://github.com/Warp-net/warpnet/releases/latest), check it against `relay_linux_amd64_checksums.txt` and its `.sig` ([Verify the download](user-guide/index.md#verify-the-download)), unpack it, and run:
+**From a release.** Download `relay_linux_amd64.tar.gz` (or `relay_linux_arm64.tar.gz` for a 64-bit ARM server such as a Raspberry Pi 4) from the [latest release](https://github.com/Warp-net/warpnet/releases/latest), check it against the matching `_checksums.txt` and its `.sig` ([Verify the download](user-guide/index.md#verify-the-download)), unpack it, and run:
 
 ```bash
 NODE_SEED="<a long random string>" ./relay
@@ -67,7 +67,7 @@ You can also build the image yourself from `Dockerfile.relay` in the repository.
 > **Note:** The relay's peer ID is derived from `--node.seed`. Without it, the seed is computed from the network name, database directory, bind address and port, which anyone can reproduce. Set a long random `NODE_SEED` and keep it, so your relay keeps the same identity across restarts and nobody else can derive its key.
 {: .note }
 
-The relay runs on mainnet by default (add `--node.network testnet` to help testnet instead) and, on Linux x86-64, updates itself from signed GitHub releases unless you pass `--node.self-update=false`. At start it prints its peer ID and addresses; give members the full address as described in [Use your relay as a bootstrap node](user-guide/running-a-node.md#use-your-relay-as-a-bootstrap-node). The internals are in [Relay node architecture](relay-node-architecture.md).
+The relay runs on mainnet by default (add `--node.network testnet` to help testnet instead) and, on Linux x86-64 and ARM64, updates itself from signed releases (Codeberg or GitHub) unless you pass `--node.self-update=false`. At start it prints its peer ID and addresses; give members the full address as described in [Use your relay as a bootstrap node](user-guide/running-a-node.md#use-your-relay-as-a-bootstrap-node). The internals are in [Relay node architecture](relay-node-architecture.md).
 
 ## Run a moderator node
 

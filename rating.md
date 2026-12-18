@@ -245,6 +245,7 @@ Every knob is a weighting, not a refusal. Rating has no configuration and no off
 | Route | Answers |
 |---|---|
 | `/private/get/admin/rating/0.0.0` | The public view of this node, built from records other nodes wrote. Used by the desktop app and the browser dashboard |
+| `/public/get/admin/rating/0.0.0` | Any peer may ask: with `node_id`, this node's public view of that peer (the median of what its observers recorded, not the view this node acts on); with an empty `node_id`, the same answer as the private route |
 
 Response:
 

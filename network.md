@@ -120,10 +120,10 @@ A node makes a few connections outside the Warpnet network:
 
 | Connection | When | Can be turned off |
 |---|---|---|
-| Release check: `codeberg.org` and `api.github.com` release APIs. When a newer release exists, its checksum list and signature, and after the update is approved, the archive, from the release's download links (GitHub) | Desktop member on Linux (amd64, arm64), Windows (amd64) and macOS, relay on Linux amd64, moderator on Linux (amd64, arm64): one minute after start, then hourly. On macOS only the release itself is read, nothing is downloaded. Not in the Snap package or in the remote (browser dashboard) flavour | `--node.self-update=false` |
+| Release check: `codeberg.org` and `api.github.com` release APIs. When a newer release exists, its checksum list and signature, and after the update is approved, the archive, from the download links of whichever forge had the newest release (Codeberg when both have the same version) | Desktop member on Linux (amd64, arm64), Windows (amd64) and macOS, relay and moderator on Linux (amd64, arm64): one minute after start, then hourly. On macOS only the release itself is read, nothing is downloaded. Not in the Snap package or in the remote (browser dashboard) flavour | `--node.self-update=false` |
 | Blockchain API (TronGrid by default: `api.trongrid.io` on `warpnet`, `nile.trongrid.io` on `testnet`) | Only when wallet or sponsored-post features are used, by you or by a peer paying you; the local payment engine starts on first use | `--wallet.endpoint` or the wallet settings set another endpoint |
 | SMTP server | Only if you enable email notifications and configure a server | Notification settings |
-| Boosty (`api.boosty.to`) or Fansly (`apiv3.fansly.com`) public API | When you open a profile with a linked account, or check your own in the profile editor; your node reads that account's name and bio to confirm it. A confirmation is cached for 24 hours | Nothing is requested for profiles without linked accounts |
+| Boosty (`api.boosty.to`) or Fansly (`apiv3.fansly.com`) public API, Telegram channel page (`t.me/s/<channel>`) | When you open a profile with a linked account, or check your own in the profile editor; your node reads that account's name and bio, or the channel's name and description, to confirm it. A confirmation is cached for 24 hours | Nothing is requested for profiles without linked accounts |
 | `www.youtube-nocookie.com` (from the desktop UI or browser dashboard) | Only when you press play on a YouTube link in a post | Nothing loads before you press play |
 
 ## The remote node's dashboard
@@ -161,7 +161,7 @@ Public content is public by design: anything a public route returns can be fetch
 
 ## Keeping the project's hosts out of the path
 
-1. Run your own relay node (`cmd/node/relay`, release asset `relay_linux_amd64.tar.gz`) on a host with a public IP.
+1. Run your own relay node (`cmd/node/relay`, release asset `relay_linux_amd64.tar.gz` or `relay_linux_arm64.tar.gz`) on a host with a public IP.
 2. Give it a secret `--node.seed`. The relay's key is derived from the seed; without one it is derived from the network name, database directory, IPv4 host and port, which anyone can guess.
 3. Start it with `--node.bootstrap` as well. Otherwise it uses the built-in list and connects to the project's relays.
 4. Put your relay's address in your member node's bootstrap list: the Settings screen, or `--node.bootstrap`.

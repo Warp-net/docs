@@ -13,7 +13,7 @@ description: Постоянно работающие конфигурации (�
 |---|---|---|
 | Десктопное приложение | Ваш аккаунт в окне. Если оставить его работать на компьютере, который не выключается, оно обслуживает и подключенные телефоны | [warpnet.site/download](https://warpnet.site/download) или `sudo snap install warpnet --beta` ([Начало работы](index.md)) |
 | [Удаленный узел](#remote-node) | Тот же узел без окна; вы пользуетесь им из браузера | Собирается из исходников (`Dockerfile.remote`) |
-| [Relay-узел](#relay-node) | Узел без графического интерфейса и без аккаунта, который помогает другим узлам соединяться | `relay_linux_amd64.tar.gz` из [последнего релиза на GitHub](https://github.com/Warp-net/warpnet/releases/latest) или Docker-образ |
+| [Relay-узел](#relay-node) | Узел без графического интерфейса и без аккаунта, который помогает другим узлам соединяться | `relay_linux_amd64.tar.gz` или `relay_linux_arm64.tar.gz` из [последнего релиза на GitHub](https://github.com/Warp-net/warpnet/releases/latest) или Docker-образ |
 | [Узел-модератор](#moderator-node) | Узел без графического интерфейса и без аккаунта, который оценивает контент, на который пожаловались, с помощью локальной модели | `moderator_linux_amd64.tar.gz` или `moderator_linux_arm64.tar.gz` из последнего релиза на GitHub или `Dockerfile.moderator` |
 | [Echo-узел](#echo-node) | Тестовый бот с аккаунтом в памяти | Собирается из исходников |
 
@@ -107,7 +107,7 @@ Bootstrap-узел — это не вид узла, а любой адрес и�
 
 | Источник | Примечания |
 |---|---|
-| `relay_linux_amd64.tar.gz` из [последнего релиза](https://github.com/Warp-net/warpnet/releases/latest) | Статический бинарный файл для Linux x86-64 с именем `relay`. Сверьте его с `relay_linux_amd64_checksums.txt` и его `.sig` (см. [Проверка загрузки](index.md#verify-the-download)) |
+| `relay_linux_amd64.tar.gz` или `relay_linux_arm64.tar.gz` из [последнего релиза](https://github.com/Warp-net/warpnet/releases/latest) | Статический бинарный файл для Linux x86-64 или ARM64 с именем `relay`. Сверьте его с соответствующим `_checksums.txt` и его `.sig` (см. [Проверка загрузки](index.md#verify-the-download)) |
 | `ghcr.io/warp-net/warpnet-relay:latest` | Собирается в CI из `Dockerfile.relay` (distroless) |
 | `Dockerfile.relay` или `go build ./cmd/node/relay` | Соберите сами; под Windows relay-узел не собирается |
 
@@ -139,7 +139,7 @@ docker run -d --name warpnet-relay --network host --restart unless-stopped \
 
 В обоих случаях список **заменяет** встроенные bootstrap-узлы, а не дополняет их, поэтому включите в него все узлы, которые хотите использовать. Подключенные телефоны получают тот же список при сопряжении.
 
-С флагом `--node.print-psk` relay-узел выводит сетевой ключ при запуске. На Linux x86-64 relay-узел каждый час проверяет последний релиз на GitHub и без вопросов заменяет себя новым подписанным релизом. Чтобы управлять обновлениями самостоятельно, задайте `--node.self-update=false`.
+С флагом `--node.print-psk` relay-узел выводит сетевой ключ при запуске. На Linux x86-64 и ARM64 relay-узел каждый час проверяет последний релиз на Codeberg и GitHub и без вопросов заменяет себя новым подписанным релизом. Чтобы управлять обновлениями самостоятельно, задайте `--node.self-update=false`.
 
 ## Узел-модератор {#moderator-node}
 
@@ -188,7 +188,7 @@ Echo-узел — это тестовый бот: аккаунт с именем
 | `--node.bootstrap` | `NODE_BOOTSTRAP` | встроенный список для `warpnet` и `testnet` | все | Bootstrap-адреса multiaddr через запятую. Если задан, заменяет встроенный список. |
 | `--node.seed` | `NODE_SEED` | строится из сети, `--database.dir`, `--node.host.v4` и `--node.port` | relay | Seed ключа идентичности relay-узла. Десктопные и удаленные узлы выводят ключ из логина и пароля, модератор использует случайный ключ. |
 | `--node.print-psk` | `NODE_PRINT_PSK` | `false` | relay | Выводить сетевой ключ при запуске |
-| `--node.self-update` | `NODE_SELF_UPDATE` | `true` | десктоп, relay, модератор | Заменять бинарный файл новейшим подписанным релизом с GitHub. Десктопное приложение (Linux x86-64 и ARM64, Windows x86-64) сначала спрашивает и под Snap не обновляется; relay (Linux x86-64) и модератор (Linux x86-64 и ARM64) устанавливают обновление сами. |
+| `--node.self-update` | `NODE_SELF_UPDATE` | `true` | десктоп, relay, модератор | Заменять бинарный файл новейшим подписанным релизом (с Codeberg или GitHub). Десктопное приложение (Linux x86-64 и ARM64, Windows x86-64) сначала спрашивает и под Snap не обновляется; relay и модератор (Linux x86-64 и ARM64) устанавливают обновление сами. |
 | `--node.server.host` | `NODE_SERVER_HOST` | `0.0.0.0` | удаленный | Адрес привязки панели управления. `127.0.0.1` — доступ только с этого хоста. |
 | `--node.server.port` | `NODE_SERVER_PORT` | `4999` | удаленный | Порт HTTP и WebSocket панели управления |
 | `--logging.level` | `LOGGING_LEVEL` | `info` | все, кроме echo | `debug`, `info`, `warn` или `error`. При неизвестном значении используется `info` (у модератора — `error`). |

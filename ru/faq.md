@@ -59,7 +59,7 @@ Nostr хранит ваши события на relay-серверах, кото
 
 ### Где скачать Warpnet? {#where-do-i-download-warpnet}
 
-На [warpnet.site/download](https://warpnet.site/download): версии для Windows, Linux (x86-64 и ARM64), macOS и APK для Android. Ссылки там ведут на последний [релиз на GitHub](https://github.com/Warp-net/warpnet/releases/latest). На Linux можно также выполнить `sudo snap install warpnet --beta`. Мобильные приложения есть в F-Droid и App Store. См. [Начало работы](user-guide/index.md).
+На [warpnet.site/download](https://warpnet.site/download): версии для Windows, Linux (x86-64 и ARM64), macOS и APK для Android. Ссылки там ведут на последний [релиз на GitHub](https://github.com/Warp-net/warpnet/releases/latest); те же файлы зеркалируются на [Codeberg](https://codeberg.org/Warpnet/warpnet/releases). На Linux можно также выполнить `sudo snap install warpnet --beta`. Мобильные приложения есть в F-Droid и App Store. См. [Начало работы](user-guide/index.md).
 
 ### Нужен ли мне сервер? {#do-i-need-a-server}
 
@@ -144,12 +144,12 @@ Nostr хранит ваши события на relay-серверах, кото
 | Что | Когда | Как этого избежать |
 |---|---|---|
 | Bootstrap-узлы (по умолчанию три узла проекта) | При запуске, чтобы подключиться к сети | Укажите свои узлы в **Settings → Network → Bootstrap peers** или в `--node.bootstrap` |
-| Последний релиз на GitHub, с версией приложения в user agent | Раз в час, десктопное приложение вне Snap | `--node.self-update=false` |
+| Последний релиз на Codeberg и на GitHub, с версией приложения в user agent | Раз в час, десктопное приложение вне Snap | `--node.self-update=false` |
 | Шлюз моста (узел Warpnet) | Когда ваш узел ищет аккаунты из других сетей, например в **Who to follow** или в поиске | Укажите другой шлюз в **Settings → Bridge gateway** |
 | Ваш SMTP-сервер | Только если вы включили уведомления по e-mail | Не включайте их |
 | Эндпоинт TRON API | Только когда используются кошелек или спонсорские посты | Не пользуйтесь ими |
 | YouTube | Только когда вы запускаете встроенное видео | Не запускайте видео |
-| Boosty или Fansly | Когда вы открываете профиль с привязанным аккаунтом этой платформы, чтобы подтвердить аккаунт | Не открывайте такие профили |
+| Boosty, Fansly или Telegram | Когда вы открываете профиль с привязанным аккаунтом этой платформы, чтобы подтвердить аккаунт | Не открывайте такие профили |
 
 Узлы действительно оценивают поведение друг друга в сети (неверные подписи, некорректные или слишком большие сообщения и тому подобное) и обмениваются этими подписанными наблюдениями. Это касается узлов, а не того, что люди читают или публикуют. См. [Рейтинг узлов](rating.md).
 

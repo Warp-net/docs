@@ -94,6 +94,7 @@ sequenceDiagram
 | Путь | Нужен вход | Тело | Тело ответа |
 |---|---|---|---|
 | `is-first-run` (без ведущего слеша) | нет | `{}` | `true`, пока первый вход не создал базу данных узла, затем `false` |
+| `data-location` (без ведущего слеша) | да | `{}` | каталог базы данных на сервере в виде строки; показывается в **Settings → Where is my data?** |
 | `/private/post/login/0.0.0` | нет | `LoginEvent`: `{"username": "<логин>", "password": "..."}` | `LoginResponse` (`domain.AuthNodeInfo`): `user_id`, `token`, `psk`, `node_id`, `addresses`, `bootstrap_peers`, `network` |
 | `/private/post/logout/0.0.0` | да | `{}` | `["logged_out"]` |
 | любой другой маршрут | да | тип запроса маршрута | ответ маршрута |

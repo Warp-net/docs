@@ -116,7 +116,7 @@ You need a host with a public IP address and an open TCP port. The relay builds 
 
 ### Release binary
 
-Every release on GitHub carries a Linux amd64 build, `relay_linux_amd64.tar.gz`, with `relay_linux_amd64_checksums.txt` and its Ed25519 signature `relay_linux_amd64_checksums.txt.sig`. The archive holds one executable, `relay`. It is the same build the relay's self-updater installs.
+Every release on GitHub (mirrored to Codeberg) carries Linux amd64 and arm64 builds, `relay_linux_amd64.tar.gz` and `relay_linux_arm64.tar.gz`, each with `relay_linux_<arch>_checksums.txt` and its Ed25519 signature `relay_linux_<arch>_checksums.txt.sig`. The archive holds one executable, `relay`. It is the same build the relay's self-updater installs.
 
 ### From source
 
@@ -192,7 +192,7 @@ The key is `SHA-256(network name + major version)` ([`security/psk.go`](https://
 
 ### Self-update
 
-With `--node.self-update` on (the default), the relay checks the latest GitHub release one minute after start and then every hour. Unlike a member node, it does not ask anyone. It verifies the Ed25519 signature of the release's checksum list against the release key built into the binary, checks the archive's SHA-256, replaces its own binary (the previous one stays beside it as `<binary>.old`) and restarts in place with the same process ID. If that restart fails, it puts the previous binary back, records the version in `<binary>.failed` so it is skipped from then on, and exits. If the binary's directory is not writable, it only logs that a new release exists.
+With `--node.self-update` on (the default), the relay checks the latest release on Codeberg and on GitHub (the newer of the two; Codeberg's when both have the same version) one minute after start and then every hour. Unlike a member node, it does not ask anyone. It verifies the Ed25519 signature of the release's checksum list against the release key built into the binary, checks the archive's SHA-256, replaces its own binary (the previous one stays beside it as `<binary>.old`) and restarts in place with the same process ID. If that restart fails, it puts the previous binary back, records the version in `<binary>.failed` so it is skipped from then on, and exits. If the binary's directory is not writable, it only logs that a new release exists.
 
 Relay release assets exist for Linux on amd64 only; on any other platform self-update stays off. A new major version changes the network key, so an updated relay joins the peers that run the new major version. Set `--node.self-update=false` to update by hand.
 

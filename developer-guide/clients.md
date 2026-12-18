@@ -61,6 +61,11 @@ The member node runs the Vue app inside a Wails webview. `cmd/node/member/main.g
 | `IsFirstRun()` | whether the local database has been created yet (sign-up or login form) |
 | `Network()`, `SelectNetwork(name)` | the current network; the first-launch choice, which relaunches the app with `NODE_NETWORK` set |
 | `ConsumePendingDeepLink()` | the pending `warpnet://` link, if any. The Go side stores links with `SetPendingDeepLink` and `NotifyDeepLink` and tells the frontend through the Wails event `deeplink:open` |
+| `ShowNotification(id, title, body, link)` | raise an OS notification for a message or reply that arrives while the window is out of sight; `link` is the route a click opens |
+| `DataLocation()` | the database folder, for **Settings → Where is my data?** |
+| `ExportData()` | ask for a file name and write a `.zip` snapshot of the running database, encrypted as on disk; returns the path |
+| `ImportData()` | ask for an archive, stop the node, swap it in as the database folder (the old folder is kept as `storage.<date>`) and relaunch the app |
+| `DeleteData()` | stop the node, erase the database folder and the folders left by imports, and relaunch into first-run sign-up |
 
 `App.Call` handles four routes itself: login, logout, and the two self-update routes. Logout stops the node and closes the database; the next login starts a new node. Every other request is rebuilt as an `event.Message`, signed with the owner's private key, and passed to `node.SelfStream`, which runs the registered handler with its full middleware chain.
 
@@ -71,7 +76,7 @@ The UI never talks to Wails or WebSockets directly. Components call helpers in [
 - if `window.go.main.App.Call` exists, it is the desktop app and the call goes to the Wails binding;
 - otherwise it is the browser dashboard and the call goes over the WebSocket described below.
 
-Both paths take the same request and return the same response shape, so a feature is written once. The desktop-only helpers (`IsDesktop`, deep links, `SelectNetwork`, Wails events) do nothing in the browser, and `IsFirstRun` goes to the bridge path `is-first-run`.
+Both paths take the same request and return the same response shape, so a feature is written once. The desktop-only helpers (`IsDesktop`, deep links, `SelectNetwork`, OS notifications, data export, import and deletion, Wails events) do nothing in the browser; `IsFirstRun` goes to the bridge path `is-first-run` and `DataLocation` to `data-location`.
 
 ## Remote node: HTTP and /ws
 
@@ -100,6 +105,7 @@ There is no pre-shared secret and no session cookie. The upgrade is also refused
 | Request | Allowed when |
 |---|---|
 | `is-first-run` | always |
+| `data-location` | the client key is enrolled and the node is signed in |
 | `PRIVATE_POST_LOGIN` | always; a successful login enrols this connection's client key in memory |
 | `PRIVATE_POST_LOGOUT` | enrolled; removes this client key from the list, the node keeps running |
 | anything else | the client key is enrolled and the node is signed in; otherwise `401` in a `ResponseError` |

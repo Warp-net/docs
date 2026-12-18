@@ -53,7 +53,7 @@ The Home timeline in the desktop app and the dashboard merges in the posts of th
 
 Follows and unfollows, replies (with their edits and deletions), reactions and reposts on bridged accounts and posts go to the gateway, exactly as they would go to the node of a Warpnet author. What reaches the other network is up to the gateway.
 
-The gateway can also deliver follows, replies, reactions and reposts from accounts on other networks to your node. Your node handles them like those from any Warpnet node: it fetches an unknown account from the gateway and checks that the action came from the account's home node, which for a bridged account is the gateway.
+The gateway can also deliver follows, replies, reactions and reposts from accounts on other networks to your node. Your node handles them like those from any Warpnet node: it fetches an unknown account from the gateway and checks that the action came from the account's home node, which for a bridged account is the gateway. A Fediverse boost of a Warpnet post arrives as a repost that names only the source post; your node fills in the source's text and author name from its own copy, so the repost shows with its text in profile lists ([`core/handler/retweet.go`](https://github.com/Warp-net/warpnet/blob/main/core/handler/retweet.go)).
 
 Not supported:
 
