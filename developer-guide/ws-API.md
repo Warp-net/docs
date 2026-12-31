@@ -112,7 +112,7 @@ The bridge authorizes a connection by the client static key the Noise handshake 
 
 Login and logout on a connection wait for that connection's in-flight requests to finish, then run alone.
 
-The login and the password together are the account's identity: the node derives its identity key and the database key from both. With a different login or a different password the node derives different keys and cannot open the existing database. The password must be 8 to 32 characters with an uppercase letter, a lowercase letter, a digit and a special character. Details are in [Security](../security.md#identity-and-key-derivation).
+The login and the password together are the account's identity: the node derives the database key from both, and the node key is kept inside that database. With a different login or a different password the node derives a different key and cannot open the existing database. The password must be 8 to 32 characters with an uppercase letter, a lowercase letter, a digit and a special character. Details are in [Security](../security.md#identity-and-key-derivation).
 
 ## Errors
 

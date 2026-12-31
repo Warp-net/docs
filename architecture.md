@@ -99,7 +99,7 @@ Where the key comes from depends on the node type:
 
 | Type | Key source | Consequence |
 |---|---|---|
-| member | derived from **login + password + network** with Argon2id ([`security/kdf.go`](https://github.com/Warp-net/warpnet/blob/main/security/kdf.go)) | no key file; the key exists only in memory after login |
+| member | derived from the database key of **login + password** and the **network**, and kept in the encrypted database; an older account derives it from login + password + network with Argon2id ([`security/kdf.go`](https://github.com/Warp-net/warpnet/blob/main/security/kdf.go)) | no key file; the key is available only after login |
 | relay | derived from `--node.seed`; without it, from the string `seed` + network name + `--database.dir` + IPv4 listen address + port ([`config/config.go`](https://github.com/Warp-net/warpnet/blob/main/config/config.go)) | stable peer ID across restarts |
 | moderator | random at every start ([`cmd/node/moderator/main.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/moderator/main.go)) | new peer ID after each restart |
 
@@ -107,11 +107,11 @@ What this means for a member node:
 
 - Your login and password are your identity. The login is what you type in the "Login" field; it is not your profile name, which starts as "Anonymous" and is edited separately. The login is stored only inside your encrypted database and is never published.
 - The same login, password and network always give the same node ID, on any machine.
-- Changing either the login or the password produces a different key and therefore a different node, and the existing database no longer opens.
+- A change of login and password moves the database to a new key and gives the node a new key and node ID. The node signs the change with the old key and the new one, and other nodes follow the account to the new node ID ([`core/identity/identity.go`](https://github.com/Warp-net/warpnet/blob/develop/core/identity/identity.go)).
 - The same login and password on testnet and on mainnet give two different node IDs, because the network name is part of the derivation.
 - The database is encrypted with a second key derived from the same login and password ([`database/local-store/db.go`](https://github.com/Warp-net/warpnet/blob/main/database/local-store/db.go)). A wrong pair simply fails to open it.
 
-Your **user ID** is not the node ID. It is a ULID created at your first login and stored in your database ([`cmd/node/member/auth/auth.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/member/auth/auth.go)); other nodes map your user ID to your node ID. Your login and password alone recreate the node ID, but not the user ID, your posts or your follows: those live in the data directory. To move an account to another machine, move the data directory. See [Backup and restore](user-guide/backup-and-restore.md).
+Your **user ID** is not the node ID. It is a ULID created at your first login and stored in your database ([`cmd/node/member/auth/auth.go`](https://github.com/Warp-net/warpnet/blob/main/cmd/node/member/auth/auth.go)); other nodes map your user ID to your node ID. Your login and password alone recreate the node ID, but not the user ID, your posts or your follows: those live in the data directory. To move an account to another machine, move the data directory. Without it, a restore asks other nodes who lives on your node ID and brings back what they keep. See [Backup and restore](user-guide/backup-and-restore.md).
 
 Every request between nodes travels in a signed envelope. The signature covers the body, the timestamp and the destination route; the receiver checks it against the key in the sender's peer ID and rejects remote messages whose timestamp is more than five minutes off ([`core/middleware`](https://github.com/Warp-net/warpnet/tree/main/core/middleware)). Details: [Security](security.md).
 

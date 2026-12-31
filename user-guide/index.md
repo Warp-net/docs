@@ -101,9 +101,9 @@ Things to know:
 
 ## Sign up
 
-Click **Sign up** on the welcome screen. The wizard has four steps and a progress bar.
+Click **Sign up** on the welcome screen. The wizard has four steps and a progress bar. To bring back an account from a lost device, click **Restore account** instead: see [Restore without a backup](backup-and-restore.md#restore-without-a-backup).
 
-**Step 1 of 4: Login.** Type the login you will sign in with. It is used exactly as typed (letter case and spaces count), there is no second field to confirm it, and it cannot be changed later. The login is not your name: it is never published, and your profile is shown to others as `Anonymous` until you set a name under **Edit profile → Name**.
+**Step 1 of 4: Login.** Type the login you will sign in with. It is used exactly as typed (letter case and spaces count), and there is no second field to confirm it. You can change it later, together with the password. The login is not your name: it is never published, and your profile is shown to others as `Anonymous` until you set a name under **Edit profile → Name**.
 
 **Step 2 of 4: Important information.** Tick all four statements to continue:
 
@@ -111,7 +111,7 @@ Click **Sign up** on the welcome screen. The wizard has four steps and a progres
 |---|---|
 | User Responsibility | You are responsible for what you upload. Objectionable content and abusive users are not tolerated and can be reported, hidden and blocked. |
 | Content Distribution | What you publish is distributed to other nodes, which store it and show it. Messages go to the recipients' nodes. Copies other nodes already received may remain after you delete the original. |
-| Local Storage Disclaimer | Your data is stored only on your device. Lose access to the device and the account is lost. |
+| Local Storage Disclaimer | Your data is stored only on your device. If you lose access to it, the account comes back only as far as other nodes keep it. |
 | Future Advertising | Warpnet may introduce sponsored content or advertisements. |
 
 **Step 3 of 4: Password.** Type the password twice. A checklist turns green as each rule is met, and **Next** stays disabled until all rules pass and both fields match. The password must have:
@@ -124,7 +124,14 @@ Click **Sign up** on the welcome screen. The wizard has four steps and a progres
 
 Leading and trailing spaces are removed before the password is used. The node counts the length in bytes, so letters outside the Latin alphabet count as two or more characters.
 
-**Step 4 of 4.** The dialog links the Terms and the Privacy Policy (also in these docs: [Terms and Conditions](../legal/T&C.md), [Privacy Policy](../legal/PRIVACY-POLICY.md)). Click **Sign up**. The node creates your encrypted database, starts and joins the network.
+**Step 4 of 4: Create your account.** Under **Account recovery**, choose one:
+
+- **With a recovery phrase** (the default). You get 24 words. If you forget your login or password, they let you set new ones, on this device or on a new one.
+- **Login and password only.** Most private: only your login and password open the account. If you forget them, the account is lost. You can turn recovery on later in **Settings → Recovery phrase**.
+
+The dialog links the Terms and the Privacy Policy (also in these docs: [Terms and Conditions](../legal/T&C.md), [Privacy Policy](../legal/PRIVACY-POLICY.md)). Click **Sign up**. The node creates your encrypted database, starts and joins the network.
+
+With a recovery phrase, the app then shows **Your recovery phrase**. Write the words down on paper, in this order, type back the words it asks for and click **I wrote them down**. Anyone who has the words can open your account, so keep them offline.
 
 A short tour then points out the main parts of the app. Replay it with **Take the tour** in the account menu.
 
@@ -132,22 +139,29 @@ A short tour then points out the main parts of the app. Replay it with **Take th
 
 On later launches the welcome screen shows a **Login** and **Password** form. Enter both exactly as at sign-up and click **Log in**. If either is wrong, the database does not open and the app shows an error.
 
+Below the form:
+
+- **Forgot password?** sets a new login and password with your recovery phrase.
+- **Change login and password** sets new ones while you know the current ones.
+
+Both give your node a new node ID and a new recovery phrase. See [Backup and restore](backup-and-restore.md#forgot-the-login-or-password).
+
 **Sign out** in the account menu stops your node. To hide the window but keep the node running, set a PIN in **Settings → Screen lock** and use **Lock screen** in the account menu.
 
 ## Your login and password are your identity
 
-Your login and password together are the secret behind your account. Two keys are derived from them:
+Your login and password together are the secret behind your account. Two keys come from them:
 
-| Derived from | Key | Used for |
+| Comes from | Key | Used for |
 |---|---|---|
-| login + password | database key | Encrypts the local database: profile, posts, follows, chats, settings. |
-| login + password + network | identity key | Your node ID and the signature on everything your node sends. |
+| login + password | database key | Encrypts the local database: profile, posts, follows, chats, settings and the node key. The recovery phrase is this key written as 24 words. |
+| database key + network | node key | Your node ID and the signature on everything your node sends. It is kept in the encrypted database. An older account keeps a key derived from login + password + network until it changes them. |
 
-Neither key is stored on disk; they exist only while you are signed in. Consequences:
+The database key is never stored on disk; it exists only while you are signed in. Consequences:
 
-- **There is no reset.** Nobody holds a copy of your login, password or keys.
-- **Neither can be changed.** A different login or password gives a different database key and a different identity, so it cannot open your existing data.
-- **The same login and password on another computer give the same node ID, but not your account.** Your user ID, profile, posts, follows and chats live in the database. Without a copy of the data folder you start over with an empty profile. See [Backup and restore](backup-and-restore.md).
+- **Only the recovery phrase resets the login and password.** With the 24 words you set new ones, on this device or on a new one. Without them there is no reset: nobody holds a copy of your login, password or keys.
+- **Both can be changed.** The database moves to the key of the new pair, and your node gets a new node ID. Your node signs the change with the old key and the new one, so other nodes follow it. The old recovery phrase stops working.
+- **Without the data folder, the account comes back only as far as other nodes keep it.** On a new device, **Restore account** finds the account on other nodes and brings back your profile, the tweets your followers kept, and your followers and followings whose nodes are online. Messages are not restored. See [Restore without a backup](backup-and-restore.md#restore-without-a-backup).
 - **Your public name is separate.** Others see your profile name and user ID, never your login.
 
 ## Connect your phone

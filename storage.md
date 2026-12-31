@@ -90,9 +90,11 @@ key  = Argon2id(password, salt, time=1, memory=64 MiB, threads=4, length=32 byte
 - BadgerDB encrypts its files with AES (a 32-byte key selects AES-256) in CTR mode. It encrypts data with internal data keys, which are themselves protected by this key and rotated every 10 days (BadgerDB's default).
 - A wrong login or password fails to open the database and is reported as "wrong username or password".
 - The database key depends only on login and password. Networks are kept apart by directory, not by key.
-- Your node's identity key is derived separately, from login, password **and** network, with its own context string. See [Security](security.md).
+- Your node's private key is kept inside the database. A new account derives it from this key and the network; an older account derives it from login, password **and** network. See [Security](security.md).
+- The recovery phrase is this key written as 24 words. It opens the database without the password.
+- A change of login and password, or a reset with the recovery phrase, moves the database to the key of the new pair: BadgerDB writes its key registry again under the new key, and the data files stay as they are ([`database/local-store/db.go`](https://github.com/Warp-net/warpnet/blob/main/database/local-store/db.go)). The old pair and the old phrase no longer open it.
 
-There is no password recovery and no way to change the login or password. If you forget either, the database cannot be decrypted. Logging in with the same login and password on another machine gives the same node ID, but the data itself is only in the old database.
+If you forget the login or password and have no recovery phrase, the database cannot be decrypted. Without the database, a restore brings back only what other nodes keep: see [Backup and restore](user-guide/backup-and-restore.md#restore-without-a-backup).
 
 ## Engine settings
 
@@ -244,9 +246,9 @@ The desktop app exports, imports and erases the database itself ([`cmd/node/memb
 - **Import** runs only with the database closed: the app stops the node, unpacks the archive into `<dir>.import`, checks that it holds a Badger manifest and key registry, renames the current folder to `<dir>.<YYYYMMDD-HHMMSS>`, moves the unpacked one into place and relaunches.
 - **Delete** stops the node, removes the folder and every `<dir>.<suffix>` folder beside it (the leftovers of imports) and relaunches into first-run sign-up.
 
-The remote node's dashboard shows only where the folder is; on a server, copy it by hand. The database directory can be copied while the node is **stopped**. An archive or a copy can only be opened with the same login and password.
-- The node ID is reproducible: the same login, password and network give the same node ID on any machine. A new, empty database still starts a new profile with a new user ID.
-- The wallet seed is not stored in the database either: it is derived from your identity key, network and login, so the same credentials give the same wallet.
+The remote node's dashboard shows only where the folder is; on a server, copy it by hand. The database directory can be copied while the node is **stopped**. An archive or a copy can only be opened with the login and password it was made with, or with the recovery phrase of that time.
+- The node ID is reproducible: the same login and password give the same node key on any machine. A sign-up on a new, empty database still starts a new profile with a new user ID; **Restore account** looks for the old one on other nodes instead.
+- The wallet seed is not stored in the database: it is derived from the account's first node key, the network and the first login. A change of login and password keeps the same wallet; a restore on an empty device does not bring it back.
 
 See [Backup and restore](user-guide/backup-and-restore.md) for the user-facing procedure.
 
