@@ -13,8 +13,8 @@ Warpnet has no server tier: every user runs a node that keeps the account's data
 
 | Asset | Protected by | Not protected against |
 |---|---|---|
-| Your account and node identity | Keys derived from your login and password with Argon2id; never stored on disk | A weak password combined with a stolen database; malware on your computer |
-| Your stored data | Database encryption at rest (AES-256) under a key derived from your login and password | Anyone who knows your login and password; an unlocked running node |
+| Your account and node identity | A database key derived from your login and password with Argon2id and never stored on disk; a node key kept inside the encrypted database | A weak password combined with a stolen database; a recovery phrase someone else has seen; malware on your computer |
+| Your stored data | Database encryption at rest (AES-256) under a key derived from your login and password | Anyone who knows your login and password or your recovery phrase; an unlocked running node |
 | Traffic between nodes | Noise XX encryption and mutual authentication on every connection; a post-quantum key exchange in the outer TLS layer | Connection metadata: who connects to whom, when, from which IP; a future quantum computer forging Ed25519 signatures |
 | Requests and events | Ed25519 signature on every message, freshness check, author checks | A peer that signs garbage with its own valid key (handled by rate limits and rating) |
 | Moderation verdicts | Signed votes, recounted by every node before use | An attacker with several throwaway moderator keys (see [Moderation](moderation.md#limits)) |
@@ -22,7 +22,7 @@ Warpnet has no server tier: every user runs a node that keeps the account's data
 
 ## Identity and key derivation
 
-Your identity is not a file. Every time you sign in, the node derives your keys from three inputs: your **login**, your **password** and the **network** (`warpnet` or `testnet`). Your login and password together are your identity. Nothing secret is written to disk, so the same login and password on another computer produce the same node identity.
+Your identity is not a file. Every time you sign in, the node derives the **database key** from your **login** and **password** and opens the encrypted database with it. The database key itself is never written to disk. The **node key** is kept inside the encrypted database. A new account derives it from the database key and the **network** (`warpnet` or `testnet`), so the same login and password give the same node key on another computer. An older account keeps a node key derived from the login, password and network until it changes them.
 
 The login is not your public name. A new profile is called "Anonymous" until you rename it, and the profile name is edited separately. The login is stored only inside your encrypted database and is never published.
 
@@ -32,31 +32,37 @@ The node rejects a password unless it is 8 to 32 characters long and contains at
 
 ### What is derived
 
-All keys derived from the password use Argon2id with time cost 1, 64 MiB of memory, 4 lanes and a 32-byte output. The salt is not random: it is a SHA-256 hash of a fixed context string and your account details, joined with zero bytes ([`security/kdf.go`](https://github.com/Warp-net/warpnet/blob/main/security/kdf.go)).
+All keys derived from the password use Argon2id with time cost 1, 64 MiB of memory, 4 lanes and a 32-byte output. The salt is not random: it is a SHA-256 hash of a fixed context string and your account details, joined with zero bytes ([`security/kdf.go`](https://github.com/Warp-net/warpnet/blob/main/security/kdf.go), [`security/mnemonic.go`](https://github.com/Warp-net/warpnet/blob/develop/security/mnemonic.go)).
 
 ```text
-identity salt = SHA-256("warpnet/kdf/v1/identity-key" 0x00 network 0x00 login)
-identity seed = Argon2id(password, identity salt)
-identity key  = Ed25519 key whose seed is SHA-256(identity seed || hash-algorithm id || key-type id)
-node ID       = libp2p peer ID of the identity public key
+database salt   = SHA-256("warpnet/kdf/v1/database-key" 0x00 login)
+database key    = Argon2id(password, database salt)
+recovery phrase = the database key as 24 BIP39 English words: 256 key bits and an 8-bit SHA-256 checksum
 
-database salt = SHA-256("warpnet/kdf/v1/database-key" 0x00 login)
-database key  = Argon2id(password, database salt)
+node key        = Ed25519 key whose seed is SHA-256(HKDF-SHA256(database key, info "warpnet/kdf/v2/node-key" 0x00 network) || hash-algorithm id || key-type id)
+node ID         = libp2p peer ID of the node public key
 
-wallet salt   = SHA-256("warpnet/kdf/v1/wallet-seed" 0x00 network 0x00 login)
-wallet seed   = Argon2id(identity private key, wallet salt)
+older accounts, until they change the login and password:
+identity salt   = SHA-256("warpnet/kdf/v1/identity-key" 0x00 network 0x00 login)
+identity seed   = Argon2id(password, identity salt)
+node key        = Ed25519 key whose seed is SHA-256(identity seed || hash-algorithm id || key-type id)
 
-bridge key    = HKDF-SHA256(Ed25519 seed of the identity key, info "warpnet/bridge/v1"), 32 bytes
+wallet salt     = SHA-256("warpnet/kdf/v1/wallet-seed" 0x00 network 0x00 first login)
+wallet seed     = Argon2id(first node private key of the account, wallet salt)
+
+bridge key      = HKDF-SHA256(Ed25519 seed of the node key, info "warpnet/bridge/v1"), 32 bytes
 ```
 
-The intermediate identity seed is wiped from memory after use. The bridge key is described [below](#bridge-key).
+The intermediate seeds are wiped from memory after use. The bridge key is described [below](#bridge-key).
 
 What follows from this:
 
-- **No recovery.** There is no reset link and no recovery key. If you forget your login or your password, the identity and the encrypted database are gone.
-- **Both halves count.** A different login or a different password gives different keys: the existing database does not open and the node ID changes.
-- **One identity per network.** The network name is part of the identity salt, so the same login and password give a different node ID on `warpnet` and on `testnet`.
-- **Your node ID is derived, your user ID is not.** The user ID (a ULID) is created at random on first sign-in and stored in the database. Signing in with the same login and password on a fresh machine gives you the same node ID but a new, empty account. Keep a backup of the data directory ([Backup and restore](user-guide/backup-and-restore.md)).
+- **The recovery phrase is the database key.** It opens the database without the password and lets you set a new login and password, on this device or on an empty one. Whoever has it has the account, so keep it offline. Without the phrase, a forgotten login or password cannot be reset.
+- **Both halves count.** A different login or a different password gives a different database key, and the existing database does not open. A change of login and password opens the database with the old key, moves it to the new one and gives the account a new node key. The old pair and the old phrase then no longer open it.
+- **A NodeId change is signed.** With a new node key the node ID changes too. The node adds a link to the account's NodeId change chain, signed by the old key and the new one, and other nodes move the account to the new node ID only along a chain that verifies. If two different changes leave the same node ID, for example because someone with your phrase moved the account elsewhere, nodes freeze the account on the node ID they know and accept no further change ([`core/identity/identity.go`](https://github.com/Warp-net/warpnet/blob/develop/core/identity/identity.go)).
+- **The wallet stays.** It derives from the first node key of the account and the first login, so a change of login and password keeps it. A restore on an empty device does not bring it back.
+- **One identity per network.** The network name goes into the node key, so the same login and password give a different node ID on `warpnet` and on `testnet`.
+- **Your node ID is derived, your user ID is not.** The user ID (a ULID) is created at random on first sign-in and stored in the database. A restore on an empty device finds it on other nodes: it asks the member nodes it meets which user lives on the node IDs of its keys. A copy whose NodeId change chain ends on one of those node IDs carries the account's own signature and decides. Copies without a chain are only the other nodes' word, and they must all name the same user. Tweets and follows carry no signature, so they are taken as the other nodes give them; a tweet two nodes keep differently is dropped ([`core/handler/restore.go`](https://github.com/Warp-net/warpnet/blob/develop/core/handler/restore.go)). A backup of the data directory is still the only full copy ([Backup and restore](user-guide/backup-and-restore.md)).
 - **The password is the strength of everything.** Argon2id makes each guess expensive, but a short or common password can still be guessed offline by someone who has copied your database files.
 
 ### Session token

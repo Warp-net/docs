@@ -93,15 +93,19 @@ Not at the same time. Your node ID is derived from your login and password, so t
 
 ### I forgot my login or password. What can I do?
 
-Nothing, unfortunately. There is no reset and nobody holds a copy. Your login and password together are your identity: both go into the key that encrypts your database and into the key that is your node's identity.
+Use your recovery phrase. On the login screen, click **Forgot password?**, type the 24 words and a new login and password. Your old phrase stops working, and the app shows a new one. Without the phrase there is no reset: nobody holds a copy of your login, password or keys. See [Forgot the login or password](user-guide/backup-and-restore.md#forgot-the-login-or-password).
 
 ### Can I change my login or password?
 
-No. A different login or password derives a different database key and a different identity, so it cannot open your existing data.
+Yes. On the login screen, click **Change login and password**, or open **Settings → Recovery phrase → Change login and password**. Your node gets a new node ID, and other nodes follow it through a change your node signs with the old key and the new one. Paired phones have to pair again, and your old recovery phrase stops working. See [Change the login and password](user-guide/backup-and-restore.md#change-the-login-and-password).
 
 ### How do I move to a new computer?
 
 Stop the node, copy the database folder to the new computer, and sign in there with the same login and password on the same network. Step by step in [Backup and restore](user-guide/backup-and-restore.md).
+
+### I lost my computer and have no backup. Is my account gone?
+
+Not all of it. On a new device, click **Restore account** on the welcome screen and type your recovery phrase or your current login and password. Your node finds the account on other nodes by its node ID and brings back your profile, the tweets your followers kept, and your followers and followings whose nodes are online during the restore. Private messages and the wallet do not come back. The restore can take up to half an hour; keep the computer and the node on until it is over. See [Restore without a backup](user-guide/backup-and-restore.md#restore-without-a-backup).
 
 ## Data and privacy
 

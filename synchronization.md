@@ -183,7 +183,7 @@ A node with an empty replica learns its peers' heads from their announcements an
 
 ### A node that lost its data
 
-The node's key is derived from login, password and network, so logging in again on a fresh database gives the same node ID. The node mints a new generation and starts new sub-counters next to the old ones. Its previous generations are still held by peers, still carry valid signatures from the same key, and are merged back during sync. Counts converge to what they were, without double counting.
+A restore on a fresh database by the login and password brings back the node's key, so the node ID stays the same ([Backup and restore](user-guide/backup-and-restore.md#restore-without-a-backup)). The node mints a new generation and starts new sub-counters next to the old ones. Its previous generations are still held by peers, still carry valid signatures from the same key, and are merged back during sync. Counts converge to what they were, without double counting.
 
 Relays and moderators keep their rating replica in memory only, so they refill it from peers this way after every restart.
 
